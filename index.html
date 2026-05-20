@@ -2,15 +2,17 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cave Ruthène — Diagnostic</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<title>Cave Ruthène — Diagnostic v2</title>
 <style>
   :root {
     --wine: #722F37;
+    --wine-dark: #5C252C;
     --wine-light: #8B3A42;
     --wine-pale: #F8F0F1;
     --gold: #C9A84C;
-    --gold-light: #F5EFD7;
+    --gold-dark: #A88A2E;
+    --gold-pale: #F5EFD7;
     --slate: #1E293B;
     --slate-light: #475569;
     --gray: #64748B;
@@ -18,13 +20,16 @@
     --gray-pale: #F8FAFC;
     --white: #FFFFFF;
     --green: #16A34A;
-    --green-light: #DCFCE7;
+    --green-pale: #DCFCE7;
     --red: #DC2626;
+    --orange: #EA580C;
     --radius: 12px;
+    --radius-sm: 8px;
     --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.04);
     --shadow-lg: 0 4px 16px rgba(0,0,0,.12);
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     background: var(--gray-pale);
@@ -32,1529 +37,1058 @@
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
   }
+  /* Header */
   .hero {
     background: linear-gradient(135deg, var(--wine) 0%, var(--wine-light) 100%);
     color: var(--white);
-    padding: 3rem 1.5rem 2.5rem;
+    padding: 2rem 1.5rem 1.5rem;
     text-align: center;
-    position: relative;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: var(--shadow);
+  }
+  .hero h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.25rem; }
+  .hero p { font-size: 0.85rem; opacity: 0.9; }
+  .progress-global {
+    margin-top: 1rem;
+    height: 6px;
+    background: rgba(255,255,255,.2);
+    border-radius: 3px;
     overflow: hidden;
   }
-  .hero::after {
-    content: '';
-    position: absolute;
-    bottom: 0; left: 0; right: 0;
-    height: 4px;
-    background: linear-gradient(90deg, var(--gold), var(--gold-light), var(--gold));
+  .progress-global-bar {
+    height: 100%;
+    background: var(--gold);
+    width: 0%;
+    transition: width 0.3s;
   }
-  .hero h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: .5rem; letter-spacing: -.02em; }
-  .hero p { font-size: .95rem; opacity: .85; max-width: 480px; margin: 0 auto; }
-  .progress-bar {
-    position: sticky; top: 0; z-index: 100;
+  .progress-text {
+    margin-top: 0.4rem;
+    font-size: 0.75rem;
+    opacity: 0.85;
+  }
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .sidebar.open { display: block; position: fixed; top: 0; left: 0; height: 100vh; width: 280px; z-index: 100; background: var(--white); overflow-y: auto; box-shadow: var(--shadow-lg); }
+    .sidebar-overlay.open { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 99; }
+  }
+  /* Sidebar */
+  .sidebar {
+    padding: 1.5rem 1rem;
+    border-right: 1px solid var(--gray-light);
     background: var(--white);
+    min-height: calc(100vh - 130px);
+    position: sticky;
+    top: 130px;
+    height: calc(100vh - 130px);
+    overflow-y: auto;
+  }
+  .sidebar h3 {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--gray);
+    letter-spacing: 0.05em;
+    margin-bottom: 0.75rem;
+  }
+  .nav-item {
+    display: block;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    margin-bottom: 0.25rem;
+    transition: background 0.15s;
+    font-size: 0.9rem;
+    color: var(--slate);
+    text-decoration: none;
+  }
+  .nav-item:hover { background: var(--wine-pale); }
+  .nav-item.active { background: var(--wine); color: var(--white); }
+  .nav-item.complete { font-weight: 500; }
+  .nav-item.complete::after { content: " ✓"; color: var(--green); font-weight: 700; }
+  .nav-item.active.complete::after { color: var(--gold); }
+  .nav-item-progress {
+    height: 3px;
+    background: var(--gray-light);
+    border-radius: 2px;
+    margin-top: 0.3rem;
+    overflow: hidden;
+  }
+  .nav-item-progress-bar {
+    height: 100%;
+    background: var(--gold);
+    transition: width 0.3s;
+  }
+  .nav-item.active .nav-item-progress { background: rgba(255,255,255,.2); }
+  .nav-item.active .nav-item-progress-bar { background: var(--gold); }
+  /* Mobile menu button */
+  .menu-toggle {
+    display: none;
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 60;
+    background: var(--white);
+    border: 1px solid var(--gray-light);
+    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    font-size: 1.2rem;
+    box-shadow: var(--shadow);
+  }
+  @media (max-width: 900px) {
+    .menu-toggle { display: block; }
+    .hero { padding-right: 4rem; }
+  }
+  /* Main content */
+  main {
+    padding: 2rem 2rem 8rem;
+    max-width: 900px;
+  }
+  @media (max-width: 600px) { main { padding: 1.25rem 1rem 8rem; } }
+  .section {
+    display: none;
+  }
+  .section.active { display: block; animation: fadeIn 0.3s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .section-header {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid var(--gold);
+  }
+  .section-header h2 {
+    color: var(--wine);
+    font-size: 1.8rem;
+    margin-bottom: 0.25rem;
+  }
+  .section-header .meta {
+    color: var(--gray);
+    font-size: 0.85rem;
+  }
+  .section-intro {
+    background: var(--gold-pale);
+    border-left: 3px solid var(--gold);
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-sm);
+    margin-bottom: 1.5rem;
+    font-size: 0.9rem;
+    color: var(--slate-light);
+    font-style: italic;
+  }
+  .subsection {
+    margin-bottom: 2rem;
+  }
+  .subsection h3 {
+    color: var(--wine);
+    font-size: 1.15rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.25rem;
     border-bottom: 1px solid var(--gray-light);
-    padding: .75rem 1.5rem;
-    display: flex; align-items: center; gap: 1rem;
-    backdrop-filter: blur(8px);
   }
-  .progress-track { flex: 1; height: 6px; background: var(--gray-light); border-radius: 3px; overflow: hidden; }
-  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--wine), var(--gold)); border-radius: 3px; transition: width .4s cubic-bezier(.4,0,.2,1); }
-  .progress-text { font-size: .8rem; font-weight: 600; color: var(--gray); white-space: nowrap; }
-  .container { max-width: 640px; margin: 0 auto; padding: 1.5rem; }
-  .section { display: none; animation: fadeIn .3s ease; }
-  .section.active { display: block; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-  .section-header { display: flex; align-items: center; gap: .75rem; margin-bottom: 1.5rem; }
-  .section-icon { width: 44px; height: 44px; background: var(--wine-pale); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
-  .section-header h2 { font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; }
-  .section-header p { font-size: .85rem; color: var(--gray); margin-top: 2px; }
-  .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.25rem; margin-bottom: 1rem; }
-  .q-label { font-size: .9rem; font-weight: 600; margin-bottom: .75rem; display: block; }
-  .q-hint { font-size: .8rem; color: var(--gray); font-weight: 400; }
-  .choices { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .choice {
-    padding: .5rem 1rem; border: 2px solid var(--gray-light); border-radius: 8px;
-    font-size: .85rem; font-weight: 500; cursor: pointer; transition: all .15s;
-    user-select: none; background: var(--white); text-align: center;
+  .subsection-intro {
+    color: var(--gray);
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+    font-style: italic;
   }
-  .choice:hover { border-color: var(--wine); background: var(--wine-pale); }
-  .choice.selected { border-color: var(--wine); background: var(--wine); color: var(--white); }
-  .number-input { display: flex; align-items: center; gap: .5rem; }
-  .number-input button {
-    width: 36px; height: 36px; border-radius: 8px; border: 2px solid var(--gray-light);
-    background: var(--white); font-size: 1.1rem; font-weight: 600; cursor: pointer;
-    display: flex; align-items: center; justify-content: center; transition: all .15s;
+  /* Question card */
+  .question {
+    background: var(--white);
+    border: 1px solid var(--gray-light);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 0.85rem;
+    box-shadow: var(--shadow);
   }
-  .number-input button:hover { border-color: var(--wine); color: var(--wine); }
-  .number-input .num-value { font-size: 1.1rem; font-weight: 700; min-width: 3rem; text-align: center; }
-  .number-input .num-unit { font-size: .85rem; color: var(--gray); }
-  .scale-row { display: flex; gap: .35rem; margin-top: .25rem; }
-  .scale-btn {
-    flex: 1; padding: .5rem 0; border: 2px solid var(--gray-light); border-radius: 8px;
-    font-size: .85rem; font-weight: 600; cursor: pointer; transition: all .15s;
-    background: var(--white); text-align: center;
+  .question-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
   }
-  .scale-btn:hover { border-color: var(--wine); }
-  .scale-btn.selected { border-color: var(--wine); background: var(--wine); color: var(--white); }
-  .scale-labels { display: flex; justify-content: space-between; font-size: .7rem; color: var(--gray); margin-top: 4px; padding: 0 4px; }
-  textarea, input[type="text"], input[type="email"] {
-    width: 100%; padding: .65rem .85rem; border: 2px solid var(--gray-light); border-radius: 8px;
-    font-size: .9rem; font-family: inherit; resize: vertical; transition: border-color .15s; min-height: 42px;
+  .q-id {
+    flex-shrink: 0;
+    font-weight: 700;
+    color: var(--wine);
+    font-family: monospace;
+    font-size: 0.85rem;
+    background: var(--wine-pale);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
   }
-  textarea:focus, input[type="text"]:focus, input[type="email"]:focus { outline: none; border-color: var(--wine); }
-  textarea { min-height: 72px; }
-  .sub-questions { display: none; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--gray-light); animation: fadeIn .25s ease; }
-  .sub-questions.visible { display: block; }
-  .nav-buttons { display: flex; gap: .75rem; margin-top: 2rem; padding-bottom: 2rem; }
-  .btn {
-    padding: .75rem 1.5rem; border-radius: 8px; font-size: .9rem; font-weight: 600;
-    cursor: pointer; transition: all .15s; border: none; display: flex; align-items: center; gap: .5rem;
+  .q-text {
+    font-size: 0.95rem;
+    color: var(--slate);
+    line-height: 1.5;
   }
-  .btn-prev { background: var(--white); color: var(--slate); border: 2px solid var(--gray-light); }
-  .btn-prev:hover { border-color: var(--slate); }
-  .btn-next { flex: 1; justify-content: center; background: linear-gradient(135deg, var(--wine) 0%, var(--wine-light) 100%); color: var(--white); }
-  .btn-next:hover { filter: brightness(1.1); }
-  .btn-export { width: 100%; justify-content: center; background: linear-gradient(135deg, var(--green) 0%, #15803d 100%); color: var(--white); padding: 1rem; font-size: 1rem; }
-  .results-container { display: none; }
-  .results-container.active { display: block; }
-  .result-block { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.25rem; margin-bottom: 1rem; }
-  .result-block h3 { font-size: .95rem; font-weight: 700; margin-bottom: .75rem; display: flex; align-items: center; gap: .5rem; }
-  .result-item { display: flex; justify-content: space-between; padding: .4rem 0; border-bottom: 1px solid var(--gray-light); font-size: .85rem; }
-  .result-item:last-child { border-bottom: none; }
-  .result-key { color: var(--gray); }
-  .result-val { font-weight: 600; text-align: right; max-width: 60%; }
-  .copy-toast {
-    position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(100px);
-    background: var(--slate); color: var(--white); padding: .75rem 1.5rem; border-radius: 8px;
-    font-size: .85rem; font-weight: 600; box-shadow: var(--shadow-lg);
-    transition: transform .3s cubic-bezier(.4,0,.2,1); z-index: 999;
+  .q-tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    margin-right: 0.4rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    background: var(--gray-light);
+    color: var(--slate-light);
   }
-  .copy-toast.show { transform: translateX(-50%) translateY(0); }
-  .check-list { display: flex; flex-direction: column; gap: .5rem; }
-  .check-item {
-    display: flex; align-items: center; gap: .65rem; padding: .5rem .75rem;
-    border: 2px solid var(--gray-light); border-radius: 8px; cursor: pointer;
-    transition: all .15s; font-size: .85rem; user-select: none;
+  .q-tag.prix { background: var(--gold); color: var(--wine-dark); }
+  /* Inputs */
+  input[type="text"], input[type="number"], textarea, select {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--gray-light);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    color: var(--slate);
+    background: var(--white);
+    transition: border 0.15s, box-shadow 0.15s;
   }
-  .check-item:hover { border-color: var(--wine); background: var(--wine-pale); }
-  .check-item.checked { border-color: var(--wine); background: var(--wine-pale); }
-  .check-box {
-    width: 20px; height: 20px; border: 2px solid var(--gray-light); border-radius: 5px;
-    display: flex; align-items: center; justify-content: center; transition: all .15s; flex-shrink: 0;
+  input[type="text"]:focus, input[type="number"]:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--wine);
+    box-shadow: 0 0 0 3px rgba(114, 47, 55, 0.1);
   }
-  .check-item.checked .check-box { background: var(--wine); border-color: var(--wine); }
-  .check-item.checked .check-box::after { content: '✓'; color: var(--white); font-size: .75rem; font-weight: 700; }
-  .saved-indicator {
-    position: fixed; top: .5rem; right: .5rem; font-size: .7rem; color: var(--gray);
-    background: var(--white); padding: .25rem .5rem; border-radius: 4px;
-    box-shadow: var(--shadow); z-index: 101; opacity: 0; transition: opacity .3s;
+  textarea { resize: vertical; min-height: 90px; font-family: inherit; }
+  .input-row { display: grid; grid-template-columns: 1fr 120px; gap: 0.5rem; }
+  @media (max-width: 500px) { .input-row { grid-template-columns: 1fr; } }
+  /* Radio / checkbox groups */
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
-  .saved-indicator.show { opacity: 1; }
-  @media (max-width: 480px) {
-    .hero { padding: 2rem 1.25rem 2rem; }
-    .hero h1 { font-size: 1.4rem; }
-    .container { padding: 1rem; }
-    .choices { gap: .4rem; }
-    .choice { padding: .45rem .75rem; font-size: .8rem; }
+  .options.vertical { flex-direction: column; gap: 0.4rem; }
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--gray-light);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--white);
+    font-size: 0.9rem;
   }
+  .opt:hover { border-color: var(--wine); background: var(--wine-pale); }
+  .opt input { margin: 0; cursor: pointer; }
+  .opt input:checked + span { font-weight: 600; }
+  .opt:has(input:checked) {
+    background: var(--wine-pale);
+    border-color: var(--wine);
+  }
+  .opt.prix-oui:has(input:checked) { background: var(--gold-pale); border-color: var(--gold-dark); }
+  .opt.prix-non:has(input:checked) { background: var(--gray-pale); border-color: var(--gray); }
+  /* Note 1-5 */
+  .note-scale {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .note-scale .opt {
+    flex: 1;
+    justify-content: center;
+    min-width: 40px;
+    text-align: center;
+    padding: 0.7rem 0.4rem;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  /* Tableau */
+  .table-wrap { overflow-x: auto; margin: 0.5rem 0; }
+  table.q-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  table.q-table th, table.q-table td {
+    padding: 0.5rem;
+    border: 1px solid var(--gray-light);
+    text-align: left;
+    vertical-align: top;
+  }
+  table.q-table th {
+    background: var(--wine-pale);
+    color: var(--wine);
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+  table.q-table input, table.q-table textarea {
+    width: 100%;
+    padding: 0.3rem 0.4rem;
+    font-size: 0.85rem;
+    border: 1px solid transparent;
+    background: transparent;
+  }
+  table.q-table input:focus, table.q-table textarea:focus {
+    background: var(--white);
+    border-color: var(--wine);
+  }
+  /* Footer fixe */
+  footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--white);
+    border-top: 1px solid var(--gray-light);
+    padding: 0.75rem 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 -2px 8px rgba(0,0,0,.05);
+    z-index: 40;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .save-indicator {
+    font-size: 0.78rem;
+    color: var(--gray);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .save-indicator .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .nav-buttons { display: flex; gap: 0.5rem; }
+  button {
+    padding: 0.55rem 1.1rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--gray-light);
+    background: var(--white);
+    color: var(--slate);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  button:hover { border-color: var(--wine); color: var(--wine); }
+  button.primary {
+    background: var(--wine);
+    color: var(--white);
+    border-color: var(--wine);
+  }
+  button.primary:hover { background: var(--wine-dark); color: var(--white); }
+  button.gold {
+    background: var(--gold);
+    color: var(--wine-dark);
+    border-color: var(--gold-dark);
+    font-weight: 700;
+  }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  /* Section 15 récap */
+  .recap-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 1rem 0; }
+  .recap-table th, .recap-table td { padding: 0.5rem; border-bottom: 1px solid var(--gray-light); text-align: left; }
+  .recap-table th { background: var(--wine-pale); color: var(--wine); }
+  .recap-table tr.checked { background: var(--gold-pale); }
+  .recap-table .price { text-align: right; font-weight: 600; color: var(--wine); white-space: nowrap; }
+  .recap-total {
+    background: linear-gradient(135deg, var(--gold-pale), var(--wine-pale));
+    border: 2px solid var(--gold);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin: 1.5rem 0;
+    text-align: center;
+  }
+  .recap-total .label { color: var(--gray); font-size: 0.85rem; }
+  .recap-total .amount { color: var(--wine); font-size: 2.2rem; font-weight: 800; line-height: 1.1; margin: 0.3rem 0; }
+  .recap-total .annual { color: var(--slate-light); font-size: 0.95rem; }
+  .scenario-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 1rem 0; }
+  .scenario-table th, .scenario-table td { padding: 0.6rem 0.5rem; border: 1px solid var(--gray-light); vertical-align: top; }
+  .scenario-table th { background: var(--wine); color: var(--white); font-size: 0.78rem; text-transform: uppercase; }
+  .scenario-table tbody tr td:first-child { background: var(--wine-pale); font-weight: 600; color: var(--wine); }
+  .recommended { background: var(--gold-pale) !important; position: relative; }
+  .recommended::before {
+    content: "★ RECOMMANDÉ";
+    position: absolute;
+    top: -10px;
+    left: 1rem;
+    background: var(--gold);
+    color: var(--wine-dark);
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+  }
+  /* Loader */
+  #loader {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--white); z-index: 1000;
+    flex-direction: column; gap: 1rem;
+  }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--gray-light);
+    border-top-color: var(--wine);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  /* Misc */
+  .hint { color: var(--gray); font-size: 0.82rem; margin-top: 0.3rem; font-style: italic; }
+  .question p { font-size: 0.88rem; color: var(--slate-light); margin-top: 0.3rem; }
 </style>
 </head>
 <body>
 
-<div class="hero">
-  <h1>Cave Ruthène</h1>
-  <p>On va te poser les bonnes questions pour te construire un outil taillé sur-mesure</p>
+<div id="loader">
+  <div class="spinner"></div>
+  <p style="color: var(--gray); font-size: 0.9rem;">Chargement du questionnaire…</p>
 </div>
 
-<div class="progress-bar">
-  <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
-  <div class="progress-text" id="progressText">1 / 14</div>
+<header class="hero">
+  <h1>Cave Ruthène — Diagnostic v2</h1>
+  <p>~480 questions · 15 sections · sauvegarde auto</p>
+  <div class="progress-global">
+    <div class="progress-global-bar" id="progressBar"></div>
+  </div>
+  <div class="progress-text" id="progressText">0 % rempli — 0 / 0 questions</div>
+</header>
+
+<button class="menu-toggle" id="menuToggle" aria-label="Menu sections">☰</button>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <h3>Sections</h3>
+    <nav id="nav"></nav>
+  </aside>
+  <main id="main"></main>
 </div>
 
-<div class="container" id="app"></div>
-<div class="copy-toast" id="toast">Copié dans le presse-papier</div>
-<div class="saved-indicator" id="saved">Sauvegardé</div>
+<footer>
+  <div class="save-indicator">
+    <span class="dot"></span>
+    <span id="saveText">Sauvegarde auto activée</span>
+  </div>
+  <div class="nav-buttons">
+    <button id="prevBtn">← Précédent</button>
+    <button id="nextBtn" class="primary">Suivant →</button>
+    <button id="exportBtn" class="gold">↓ Exporter</button>
+  </div>
+</footer>
 
 <script>
-// ─── SECTIONS ───────────────────────────────────────────────────────────────────
-// Chaque question est là pour débloquer une décision de conception.
-// Si une question ne sert à rien → elle n'a pas sa place ici.
+"use strict";
 
-const SECTIONS = [
+const STORAGE_KEY = "cave-ruthene-diagnostic-v2";
+const answers = {};
+let sections = [];
+let currentSectionIdx = 0;
 
-  // ═══ 1. JOURNÉE ═══
-  // → Détermine : ordre des widgets du dashboard, timing des notifs, priorité des modules
-  {
-    id: 'journee',
-    icon: '☀️',
-    title: 'Ta journée',
-    subtitle: 'Pour organiser le tableau de bord à ton image',
-    questions: [
-      {
-        id: 'heure_arrivee',
-        label: 'Tu arrives à quelle heure le matin ?',
-        type: 'choice',
-        options: ['6h', '6h30', '7h', '7h30', '8h', '8h30', '9h', 'Variable']
-      },
-      {
-        id: 'premier_truc',
-        label: 'En arrivant, tu fais quoi en premier ?',
-        type: 'multi',
-        options: ['Ouvrir les mails', 'Regarder les commandes du jour', 'Point avec l\'équipe', 'Ouvrir la boutique', 'Vérifier les livraisons à faire', 'Appels / messages']
-      },
-      {
-        id: 'bouffeurs_temps',
-        label: 'Les 3 trucs qui te prennent le plus de temps ?',
-        hint: 'Coche les 3 principaux',
-        type: 'multi',
-        max: 3,
-        options: ['Le planning / organisation équipe', 'Les mails', 'Les commandes clients', 'Les commandes fournisseurs', 'La compta / facturation', 'Le stock / inventaire', 'Les livraisons', 'La vente en boutique', 'Les appels téléphoniques', 'La paperasse administrative', 'Le management / RH']
-      },
-      {
-        id: 'interruptions',
-        label: 'Pendant ta journée, qu\'est-ce qui t\'interrompt le plus ?',
-        hint: 'Ce qui te coupe dans ce que tu fais',
-        type: 'multi',
-        options: ['Appels téléphoniques', 'Employés qui viennent me voir', 'Urgences livraison', 'Problèmes clients en boutique', 'Mails urgents', 'Fournisseurs / commerciaux qui passent', 'Rien, je suis rarement interrompu']
-      },
-      {
-        id: 'trucs_penibles',
-        label: 'Des trucs que tu fais régulièrement et qui t\'énervent ?',
-        type: 'text',
-        placeholder: 'Ex : relancer 3 fois un fournisseur, recopier les heures dans un tableau, chercher un bon de livraison...'
-      },
-      {
-        id: 'heure_depart',
-        label: 'Tu pars à quelle heure le soir ?',
-        type: 'choice',
-        options: ['17h', '18h', '18h30', '19h', '19h30', '20h', 'Après 20h', 'Variable']
-      },
-      {
-        id: 'weekend_boulot',
-        label: 'Le week-end, t\'es encore dessus ?',
-        type: 'choice',
-        options: ['Non, déconnexion totale', 'Juste les mails urgents', 'Le samedi boutique', 'Tout le week-end', 'Ça dépend des périodes']
-      }
-    ]
-  },
+// ============ MARKDOWN PARSER ============
 
-  // ═══ 2. QUI UTILISE L'OUTIL ═══
-  // → Détermine : modèle de permissions (RBAC), nombre de rôles, mobile-first vs desktop, RLS
-  {
-    id: 'utilisateurs',
-    icon: '🔑',
-    title: 'Qui utilise l\'outil',
-    subtitle: 'Voilà ce que chaque personne pourrait faire avec — dis-nous ce qui t\'intéresse',
-    questions: [
-      {
-        id: 'gerant_appareil',
-        label: 'Toi, tu voudrais y accéder depuis quoi ?',
-        type: 'multi',
-        options: ['Ordinateur au bureau', 'Téléphone en déplacement', 'Tablette', 'Depuis chez moi le soir']
-      },
-      {
-        id: 'bras_droit',
-        label: 'Y\'a quelqu\'un qui pourrait agir à ta place ? (valider congés, modifier le planning...)',
-        type: 'choice',
-        options: ['Oui', 'Non, c\'est que moi', 'Peut-être à terme']
-      },
-      {
-        id: 'bras_droit_qui',
-        label: 'Qui ? (nom ou poste)',
-        type: 'text',
-        placeholder: 'Ex : Marie, la secrétaire / David, responsable boutique',
-        showIf: { q: 'bras_droit', equals: 'Oui' }
-      },
-      {
-        id: 'prop_secretaire',
-        label: 'Ta secrétaire pourrait : saisir les commandes reçues par mail/téléphone, éditer les BL et factures, transmettre les heures à la paie, relancer les impayés. Ça t\'intéresse ?',
-        type: 'scale',
-        min: 1, max: 5,
-        labels: ['Pas utile', 'Très utile']
-      },
-      {
-        id: 'prop_cavistes',
-        label: 'Tes cavistes pourraient : voir leur planning sur leur téléphone, poser un congé en 2 clics, signaler un produit en rupture en boutique, pointer leur arrivée/départ. Utile ?',
-        type: 'scale',
-        min: 1, max: 5,
-        labels: ['Pas utile', 'Très utile']
-      },
-      {
-        id: 'prop_preparateurs',
-        label: 'Les préparateurs pourraient : voir la liste des commandes à préparer sur un écran/tablette, cocher chaque ligne préparée, signaler un manquant. Utile ?',
-        type: 'scale',
-        min: 1, max: 5,
-        labels: ['Pas utile', 'Très utile']
-      },
-      {
-        id: 'prop_livreurs',
-        label: 'Les livreurs pourraient : avoir leur tournée du jour sur le téléphone, l\'itinéraire optimisé, un bouton "livré" avec signature du client, signaler un problème. Utile ?',
-        type: 'scale',
-        min: 1, max: 5,
-        labels: ['Pas utile', 'Très utile']
-      },
-      {
-        id: 'prop_comptable',
-        label: 'Ton cabinet comptable pourrait : accéder directement aux heures, factures et pièces — plus besoin de leur envoyer par mail. Utile ?',
-        type: 'scale',
-        min: 1, max: 5,
-        labels: ['Pas utile', 'Très utile']
-      },
-      {
-        id: 'info_sensible',
-        label: 'Y\'a des infos que certains ne doivent PAS voir ?',
-        type: 'multi',
-        options: ['Les salaires / heures des collègues', 'Les marges et prix d\'achat', 'Les tarifs fournisseurs', 'Les infos financières', 'Rien, tout est transparent']
-      }
-    ]
-  },
+async function loadMarkdown() {
+  const res = await fetch("questionnaire.md");
+  const md = await res.text();
+  return parseMarkdown(md);
+}
 
-  // ═══ 3. OUTILS ET LOGICIELS ═══
-  // → Détermine : intégrations à construire, ce qu'on remplace vs ce qu'on connecte
-  {
-    id: 'outils',
-    icon: '💻',
-    title: 'Tes outils actuels',
-    subtitle: 'Ce qu\'on doit connecter, remplacer, ou laisser tranquille',
-    questions: [
-      {
-        id: 'mail_provider',
-        label: 'Ton adresse mail pro, c\'est quoi exactement ?',
-        hint: 'L\'adresse complète (ex : contact@cave-ruthene.fr)',
-        type: 'text',
-        placeholder: 'Ex : contact@cave-ruthene.fr / cavebonnefous@gmail.com'
-      },
-      {
-        id: 'mail_type',
-        label: 'C\'est hébergé chez qui ?',
-        type: 'choice',
-        options: ['Gmail (Google)', 'Outlook / Microsoft 365', 'OVH / nom de domaine', 'Orange', 'Free', 'Je sais pas']
-      },
-      {
-        id: 'mails_par_jour',
-        label: 'Combien de mails par jour environ ?',
-        type: 'choice',
-        options: ['Moins de 10', '10-30', '30-50', '50-100', 'Plus de 100']
-      },
-      {
-        id: 'mails_types',
-        label: 'Les mails que tu reçois le plus, c\'est ?',
-        type: 'multi',
-        options: ['Commandes clients pro', 'Fournisseurs / commerciaux', 'Compta / banque / URSSAF', 'Employés (congés, questions)', 'Clients qui demandent des infos / prix', 'Confirmations de livraison', 'Pubs / spam']
-      },
-      {
-        id: 'mails_actions',
-        label: 'Quand tu lis un mail, qu\'est-ce que tu en fais ?',
-        type: 'multi',
-        options: ['Je réponds tout de suite', 'Je le note pour y revenir plus tard', 'Je transfère à quelqu\'un', 'Ça devient une commande à traiter', 'Ça devient une tâche à faire', 'Je classe / archive', 'Rien, je lis et c\'est tout']
-      },
-      {
-        id: 'mails_tri',
-        label: 'Aujourd\'hui, tu tries tes mails comment ?',
-        type: 'choice',
-        options: ['Dossiers / labels bien organisés', 'Quelques dossiers, le reste en vrac', 'Tout dans la boîte de réception', 'Je cherche quand j\'ai besoin']
-      },
-      {
-        id: 'logiciel_caisse',
-        label: 'Logiciel de caisse ?',
-        type: 'choice',
-        options: ['Aucun / caisse manuelle', 'Lightspeed', 'Hiboutik', 'Square', 'Zettle (iZettle)', 'RoverCash', 'Odoo', 'Autre']
-      },
-      {
-        id: 'logiciel_caisse_nom',
-        label: 'Lequel ?',
-        type: 'text',
-        showIf: { q: 'logiciel_caisse', equals: 'Autre' }
-      },
-      {
-        id: 'caisse_gere_stock',
-        label: 'La caisse gère aussi le stock ?',
-        type: 'choice',
-        showIf: { q: 'logiciel_caisse', notEquals: 'Aucun / caisse manuelle' },
-        options: ['Oui, le stock bouge automatiquement à chaque vente', 'C\'est prévu mais je m\'en sers pas', 'Non', 'Je sais pas']
-      },
-      {
-        id: 'caisse_export',
-        label: 'Tu peux sortir des données de la caisse ?',
-        hint: 'Export fichier, synchro, API...',
-        type: 'choice',
-        showIf: { q: 'logiciel_caisse', notEquals: 'Aucun / caisse manuelle' },
-        options: ['Oui, export CSV / Excel', 'Oui, ça se connecte à d\'autres logiciels', 'Je crois mais j\'ai jamais fait', 'Non', 'Je sais pas']
-      },
-      {
-        id: 'compta_qui',
-        label: 'La compta, c\'est qui ?',
-        type: 'choice',
-        options: ['Moi tout seul', 'Cabinet comptable', 'Un comptable salarié', 'Moi + cabinet pour le bilan']
-      },
-      {
-        id: 'compta_logiciel',
-        label: 'Logiciel de compta ?',
-        type: 'choice',
-        options: ['Aucun', 'Excel / Google Sheets', 'Sage', 'Cegid', 'Pennylane', 'QuickBooks', 'Mon cabinet s\'en occupe', 'Autre']
-      },
-      {
-        id: 'compta_transmission',
-        label: 'Tu transmets les infos au cabinet comment ?',
-        type: 'choice',
-        showIf: { q: 'compta_qui', notEquals: 'Moi tout seul' },
-        options: ['Par mail (pièces jointes)', 'Logiciel partagé', 'Classeur papier qu\'ils récupèrent', 'Ils ont accès directement', 'Un peu de tout']
-      },
-      {
-        id: 'compta_format',
-        label: 'Le cabinet te demande les données dans quel format ?',
-        type: 'choice',
-        showIf: { q: 'compta_qui', notEquals: 'Moi tout seul' },
-        options: ['Fichier FEC', 'Tableau Excel', 'PDF des pièces', 'Ils se débrouillent', 'Je sais pas']
-      },
-      {
-        id: 'facturation',
-        label: 'Les factures clients pro, tu les fais comment ?',
-        type: 'choice',
-        options: ['À la main (Word / Excel)', 'Logiciel de facturation dédié', 'Le logiciel de caisse', 'Mon comptable les fait', 'Pas de facturation pro']
-      },
-      {
-        id: 'facturation_logiciel',
-        label: 'Quel logiciel de facturation ?',
-        type: 'text',
-        showIf: { q: 'facturation', equals: 'Logiciel de facturation dédié' }
-      },
-      {
-        id: 'com_equipe',
-        label: 'Tu communiques avec l\'équipe comment ?',
-        type: 'multi',
-        options: ['De vive voix', 'SMS', 'WhatsApp (groupe ou individuel)', 'Appels', 'Email', 'Tableau d\'affichage', 'Notes papier']
-      }
-    ]
-  },
+function parseMarkdown(md) {
+  const lines = md.split("\n");
+  const sections = [];
+  let currentSection = null;
+  let currentSubsection = null;
+  let currentQuestion = null;
+  let multiBuffer = [];
+  let tableBuffer = [];
+  let inTable = false;
+  let collectingIntro = false;
+  let introBuffer = [];
 
-  // ═══ 4. RH / PLANNING ═══
-  // → Détermine : algo de génération, contraintes, workflow congés, export paie
-  {
-    id: 'rh',
-    icon: '👥',
-    title: 'RH / Planning',
-    subtitle: 'L\'organisation de ton équipe au quotidien',
-    questions: [
-      {
-        id: 'effectif_total',
-        label: 'Combien d\'employés au total ?',
-        type: 'number',
-        min: 1, max: 50, default: 18, unit: 'personnes'
-      },
-      {
-        id: 'types_contrats',
-        label: 'Quels types de contrats ?',
-        type: 'multi',
-        options: ['CDI temps plein (35h)', 'CDI temps plein (39h)', 'CDI temps partiel', 'CDD', 'Saisonniers', 'Apprentis / alternants', 'Intérimaires']
-      },
-      {
-        id: 'nb_temps_partiel',
-        label: 'Combien de temps partiels et à combien d\'heures ?',
-        type: 'text',
-        showIf: { q: 'types_contrats', includes: 'CDI temps partiel' },
-        placeholder: 'Ex : 3 temps partiels — Marlène 28h, Julie 24h, Pierre 20h'
-      },
-      {
-        id: 'nb_saisonniers',
-        label: 'Combien de saisonniers et quand ?',
-        type: 'text',
-        showIf: { q: 'types_contrats', includes: 'Saisonniers' },
-        placeholder: 'Ex : 2 en décembre, 1 en juillet-août'
-      },
-      {
-        id: 'polyvalence',
-        label: 'Y\'a des employés qui font plusieurs postes ?',
-        hint: 'Ex : caviste en boutique + préparation de commandes',
-        type: 'choice',
-        options: ['Oui, la plupart sont polyvalents', 'Quelques-uns', 'Non, chacun son poste']
-      },
-      {
-        id: 'planning_methode',
-        label: 'Le planning, tu le fais comment aujourd\'hui ?',
-        type: 'choice',
-        options: ['Papier / tableau blanc', 'Excel', 'Google Sheets', 'Application (Combo, Planday...)', 'De tête', 'Autre']
-      },
-      {
-        id: 'planning_temps',
-        label: 'Ça te prend combien de temps ?',
-        type: 'choice',
-        options: ['Moins de 30 min', '30 min - 1h', '1h - 2h', 'Plus de 2h', 'J\'y reviens plusieurs fois dans la semaine']
-      },
-      {
-        id: 'planning_frequence',
-        label: 'Tu planifies sur quelle durée ?',
-        type: 'choice',
-        options: ['La semaine', '2 semaines', 'Le mois', 'Au jour le jour']
-      },
-      {
-        id: 'planning_criteres',
-        label: 'Quand tu fais le planning, c\'est quoi tes critères ?',
-        hint: 'Comment tu décides qui travaille quand',
-        type: 'multi',
-        options: ['Compétences / poste', 'Ancienneté', 'Équité (chacun son tour)', 'Préférences des employés', 'Disponibilités déclarées', 'Habitude / on a toujours fait comme ça']
-      },
-      {
-        id: 'planning_galeres',
-        label: 'Le pire cas pour le planning ?',
-        type: 'multi',
-        options: ['Absence dernière minute', 'Plusieurs congés en même temps', 'Haute saison (décembre, fêtes)', 'Employé qui refuse un créneau', 'Erreur dans le planning affiché', 'Changement de dernière minute']
-      },
-      {
-        id: 'absence_lastminute',
-        label: 'Quand quelqu\'un est absent au dernier moment, tu fais quoi ?',
-        type: 'multi',
-        options: ['J\'appelle quelqu\'un pour remplacer', 'Je réorganise les présents', 'Je fais moi-même', 'On ferme un site / on réduit', 'Ça dépend de qui manque']
-      },
-      {
-        id: 'planning_diffusion',
-        label: 'Les employés voient le planning comment ?',
-        type: 'multi',
-        options: ['Affiché en salle de pause', 'Photo WhatsApp', 'SMS individuel', 'Mail', 'Ils demandent', 'Logiciel / app']
-      },
-      {
-        id: 'conges_methode',
-        label: 'Les congés, ça passe par quoi ?',
-        type: 'multi',
-        options: ['Oral', 'SMS / WhatsApp', 'Mail', 'Formulaire papier', 'Appli']
-      },
-      {
-        id: 'heures_suivi',
-        label: 'Le suivi des heures, c\'est comment ?',
-        type: 'choice',
-        options: ['Pointeuse physique', 'Feuille de temps papier', 'Je note moi-même', 'Le planning fait foi', 'On fait confiance', 'Logiciel']
-      },
-      {
-        id: 'heures_sup',
-        label: 'Les heures sup, c\'est comment ?',
-        type: 'choice',
-        options: ['Payées', 'Récupérées en repos', 'Les deux selon les cas', 'Y\'en a pas / c\'est rare', 'C\'est pas très suivi']
-      },
-      {
-        id: 'paie_prestataire',
-        label: 'La paie, c\'est géré par qui ?',
-        type: 'choice',
-        options: ['Cabinet comptable', 'Prestataire paie dédié', 'Moi-même', 'Logiciel en ligne']
-      },
-      {
-        id: 'paie_infos',
-        label: 'Tu transmets quoi chaque mois pour la paie ?',
-        type: 'multi',
-        options: ['Heures travaillées par employé', 'Absences / congés', 'Primes', 'Heures sup', 'Tickets restaurant', 'Acomptes', 'Je sais plus trop']
-      },
-      {
-        id: 'paie_format',
-        label: 'Tu transmets comment ?',
-        type: 'choice',
-        options: ['Mail avec un tableau Excel', 'Papier', 'Logiciel partagé', 'Appel téléphonique', 'Un peu de tout']
-      },
-      {
-        id: 'obligations_rh',
-        label: 'Côté obligations légales, tu gères quoi ?',
-        type: 'multi',
-        options: ['Médecine du travail', 'DUER (Document Unique)', 'Entretiens annuels / pro', 'Mutuelle obligatoire', 'Registre du personnel', 'Formations obligatoires', 'Aucune idée honnêtement']
-      },
-      {
-        id: 'obligations_galere',
-        label: 'Les obligations RH, c\'est pénible ?',
-        type: 'scale',
-        min: 1, max: 5,
-        labels: ['Tranquille', 'La galère']
-      }
-    ]
-  },
-
-  // ═══ 5. PRODUITS ═══
-  // → Détermine : schema table products, taxonomie, filtres, recherche, lien stock
-  {
-    id: 'produits',
-    icon: '🏷️',
-    title: 'Tes produits',
-    subtitle: 'Pour structurer ton catalogue, ton stock et tes prix',
-    questions: [
-      {
-        id: 'produits_types',
-        label: 'Tu vends quoi ?',
-        type: 'multi',
-        options: ['Vins rouges', 'Vins blancs', 'Vins rosés', 'Champagne / bulles', 'Spiritueux', 'Bières', 'Soft / sans alcool', 'Épicerie fine / alimentaire', 'Coffrets / paniers cadeaux', 'Accessoires (verres, tire-bouchon...)', 'Autre']
-      },
-      {
-        id: 'produits_repartition',
-        label: 'À vue de nez, c\'est quoi la répartition du CA ?',
-        hint: 'Ex : 70% vins, 15% spiri, 10% épicerie, 5% coffrets',
-        type: 'text',
-        placeholder: 'Ex : 80% vins, 10% spiritueux, 10% épicerie fine'
-      },
-      {
-        id: 'produits_nb_refs',
-        label: 'Combien de références actives environ ?',
-        type: 'choice',
-        options: ['Moins de 100', '100-300', '300-500', '500-1000', 'Plus de 1000']
-      },
-      {
-        id: 'produits_identification',
-        label: 'Un produit, tu l\'identifies comment ?',
-        hint: 'Comment tu le retrouves quand tu le cherches',
-        type: 'choice',
-        options: ['Domaine + cuvée + millésime', 'Nom du vin + région', 'Référence / code article', 'Code-barres / EAN', 'Le nom que tout le monde utilise']
-      },
-      {
-        id: 'produits_millesimes',
-        label: 'Le millésime est important pour ton stock ?',
-        type: 'choice',
-        options: ['Oui, même vin millésime différent = 2 lignes de stock', 'Parfois, sur les vins de garde', 'Rarement, j\'ai un seul millésime par vin', 'Non, pas pertinent']
-      },
-      {
-        id: 'produits_categories',
-        label: 'Tu classes tes produits comment ?',
-        type: 'multi',
-        options: ['Par type (rouge, blanc, rosé, bulle...)', 'Par région (Bordeaux, Bourgogne, Languedoc...)', 'Par domaine / producteur', 'Par gamme de prix', 'Par usage (apéro, repas, cadeau)', 'Par rayon en boutique', 'Pas vraiment de classement']
-      },
-      {
-        id: 'produits_prix',
-        label: 'Tes prix de vente, c\'est pareil pour tout le monde ?',
-        type: 'choice',
-        options: ['Un seul prix public', 'Prix public + prix pro (une grille)', 'Chaque gros client a ses tarifs négociés', 'Ça dépend des quantités (dégressif)', 'C\'est un mix de tout ça']
-      },
-      {
-        id: 'produits_prix_nb',
-        label: 'Combien de grilles de prix différentes environ ?',
-        type: 'choice',
-        showIf: { q: 'produits_prix', notEquals: 'Un seul prix public' },
-        options: ['2 (public + pro)', '3 à 5', 'Plus de 5', 'Chaque client a le sien']
-      },
-      {
-        id: 'produits_catalogue',
-        label: 'T\'as un catalogue / une liste de prix quelque part ?',
-        type: 'choice',
-        options: ['Oui, fichier Excel / PDF', 'Oui, dans le logiciel de caisse', 'Dans ma tête / de mémoire', 'Non, j\'ai rien de centralisé']
-      }
-    ]
-  },
-
-  // ═══ 6. COMMANDES CLIENTS ═══
-  // → Détermine : workflow commande, statuts, entités order/order_line, automation
-  {
-    id: 'commandes',
-    icon: '📦',
-    title: 'Commandes clients',
-    subtitle: 'De la demande à la livraison — chaque étape compte',
-    questions: [
-      {
-        id: 'commandes_canaux',
-        label: 'Les commandes arrivent par où ?',
-        type: 'multi',
-        options: ['Téléphone', 'Mail', 'En boutique directement', 'Site web / e-commerce', 'Commercial terrain', 'WhatsApp / SMS', 'Fax']
-      },
-      {
-        id: 'commandes_canal_principal',
-        label: 'Le canal principal ?',
-        hint: 'Celui par lequel passent le plus de commandes',
-        type: 'choice',
-        options: ['Téléphone', 'Mail', 'En boutique', 'Site web', 'Commercial', 'Aucun ne domine']
-      },
-      {
-        id: 'commandes_volume',
-        label: 'Combien de commandes pro par semaine environ ?',
-        type: 'choice',
-        options: ['Moins de 10', '10-30', '30-50', '50-100', 'Plus de 100']
-      },
-      {
-        id: 'commandes_enregistrement',
-        label: 'Quand une commande arrive, tu l\'enregistres comment ?',
-        type: 'choice',
-        options: ['Je note sur papier / carnet', 'Fichier Excel', 'Dans le logiciel de caisse', 'Logiciel dédié', 'Dans ma tête / de mémoire', 'Un peu de tout']
-      },
-      {
-        id: 'commandes_confirmation',
-        label: 'Tu confirmes la commande au client ?',
-        type: 'choice',
-        options: ['Oui, toujours (mail ou appel)', 'Seulement si c\'est une grosse commande', 'Non, on livre directement', 'Ça dépend du client']
-      },
-      {
-        id: 'commandes_etapes',
-        label: 'De la commande à la livraison, c\'est quoi les étapes ?',
-        type: 'text',
-        placeholder: 'Ex : je note → je donne au préparateur → il prépare → on charge → le livreur part → le client signe'
-      },
-      {
-        id: 'commandes_qui_prepare',
-        label: 'Qui prépare les commandes ?',
-        type: 'choice',
-        options: ['Moi', 'Un préparateur dédié', 'Les cavistes entre deux clients', 'Ça dépend de la taille', 'Tout le monde un peu']
-      },
-      {
-        id: 'commandes_instructions',
-        label: 'Le préparateur, il sait quoi faire comment ?',
-        type: 'multi',
-        options: ['Bon de commande papier que je lui donne', 'Liste imprimée', 'Oral / de mémoire', 'Photo / message WhatsApp', 'Logiciel / écran']
-      },
-      {
-        id: 'commandes_delai',
-        label: 'Délai moyen entre commande reçue et livrée ?',
-        type: 'choice',
-        options: ['Le jour même', 'Le lendemain', '2-3 jours', 'Dans la semaine', 'Plus d\'une semaine', 'Ça dépend']
-      },
-      {
-        id: 'commandes_delai_depend',
-        label: 'Ça dépend de quoi ?',
-        type: 'text',
-        showIf: { q: 'commandes_delai', equals: 'Ça dépend' },
-        placeholder: 'Ex : si c\'est en stock = lendemain, sinon faut commander au fournisseur = 1 semaine'
-      },
-      {
-        id: 'commandes_recurrentes',
-        label: 'Des clients passent la même commande régulièrement ?',
-        type: 'choice',
-        options: ['Oui, plusieurs clients ont des commandes fixes (toutes les semaines/mois)', 'Quelques-uns', 'Non, c\'est toujours différent']
-      },
-      {
-        id: 'commandes_recurrentes_detail',
-        label: 'Combien de clients ont des commandes récurrentes et à quelle fréquence ?',
-        type: 'text',
-        showIf: { q: 'commandes_recurrentes', notEquals: 'Non, c\'est toujours différent' },
-        placeholder: 'Ex : 5 restos commandent chaque semaine, 10 clients chaque mois'
-      },
-      {
-        id: 'commandes_erreurs',
-        label: 'Les erreurs les plus fréquentes ?',
-        type: 'multi',
-        options: ['Mauvais produit', 'Mauvaise quantité', 'Oubli d\'un article', 'Casse au transport', 'Retard de livraison', 'Commande pas transmise au préparateur', 'Rarement des erreurs']
-      },
-      {
-        id: 'commandes_minimum',
-        label: 'Y\'a un minimum de commande pour les pro ?',
-        type: 'choice',
-        options: ['Oui, un montant minimum', 'Oui, un nombre de bouteilles minimum', 'Non', 'C\'est flexible']
-      },
-      {
-        id: 'commandes_speciales',
-        label: 'Des commandes spéciales ?',
-        type: 'multi',
-        options: ['Coffrets cadeaux composés', 'Paniers entreprises / CE', 'Mariages / événements', 'Commandes sur-mesure', 'Non, que du standard']
-      },
-      {
-        id: 'commandes_annulation',
-        label: 'Un client annule une commande, ça arrive ?',
-        type: 'choice',
-        options: ['Jamais', 'Rarement', 'De temps en temps', 'Régulièrement']
-      }
-    ]
-  },
-
-  // ═══ 7. STOCKS ═══
-  // → Détermine : sync caisse, alertes seuil, inventaire, multi-site, transferts
-  {
-    id: 'stocks',
-    icon: '🍷',
-    title: 'Stocks',
-    subtitle: 'Savoir ce que tu as, où, et quand recommander',
-    questions: [
-      {
-        id: 'stock_visibilite',
-        label: 'Tu sais ce que t\'as en stock en temps réel ?',
-        type: 'choice',
-        options: ['Oui, logiciel à jour', 'À peu près (Excel ou tableau)', 'Non, c\'est approximatif', 'Seulement après inventaire']
-      },
-      {
-        id: 'stock_methode',
-        label: 'Comment tu suis le stock ?',
-        type: 'multi',
-        options: ['Logiciel de caisse qui décrémente auto', 'Comptage manuel régulier', 'Excel / tableur', 'Visuellement (je regarde les étagères)', 'Je suis les factures d\'achat / vente']
-      },
-      {
-        id: 'stock_lieux',
-        label: 'Le stock est à combien d\'endroits ?',
-        type: 'choice',
-        options: ['1 seul lieu (entrepôt ou réserve)', '2 réserves (1 par boutique)', 'Entrepôt central + boutiques', '3 lieux ou plus']
-      },
-      {
-        id: 'stock_transferts',
-        label: 'Tu déplaces du stock entre les sites ?',
-        type: 'choice',
-        showIf: { q: 'stock_lieux', notEquals: '1 seul lieu (entrepôt ou réserve)' },
-        options: ['Oui, régulièrement', 'Parfois', 'Rarement', 'Jamais']
-      },
-      {
-        id: 'stock_transferts_comment',
-        label: 'Ces transferts, tu les traces comment ?',
-        type: 'choice',
-        showIf: { q: 'stock_transferts', notEquals: 'Jamais' },
-        options: ['Bon de transfert papier', 'Je note quelque part', 'On déplace et c\'est tout', 'Dans le logiciel']
-      },
-      {
-        id: 'inventaire_frequence',
-        label: 'Tu fais des inventaires ?',
-        type: 'choice',
-        options: ['Tous les mois', 'Tous les trimestres', '1-2 fois par an', 'Seulement au bilan annuel', 'Jamais']
-      },
-      {
-        id: 'inventaire_methode',
-        label: 'L\'inventaire se passe comment ?',
-        type: 'choice',
-        options: ['Comptage papier + saisie ensuite sur ordi', 'Douchette / scan', 'Comptage direct sur tablette/ordi', 'Le comptable s\'en charge']
-      },
-      {
-        id: 'inventaire_temps',
-        label: 'Ça prend combien de temps ?',
-        type: 'choice',
-        options: ['Quelques heures', 'Une demi-journée', 'Une journée', 'Plusieurs jours', 'Je sais pas']
-      },
-      {
-        id: 'ruptures',
-        label: 'Ça arrive d\'être en rupture sur un produit demandé ?',
-        type: 'choice',
-        options: ['Jamais', 'Rarement', 'De temps en temps', 'Souvent', 'C\'est mon cauchemar']
-      },
-      {
-        id: 'reappro_declencheur',
-        label: 'Tu réapprovisionnes comment ?',
-        type: 'choice',
-        options: ['Quand je vois que c\'est bas', 'Seuils d\'alerte dans un logiciel', 'Les commerciaux fournisseurs passent et je commande', 'À date fixe (ex : tous les mardis)', 'Quand le client demande et que j\'ai plus']
-      },
-      {
-        id: 'stock_contraintes',
-        label: 'Des contraintes particulières ?',
-        type: 'multi',
-        options: ['Température contrôlée (cave)', 'DLC / dates de péremption (épicerie)', 'Produits fragiles', 'Consignes / emballages réutilisables', 'Rien de spécial']
-      }
-    ]
-  },
-
-  // ═══ 8. FOURNISSEURS ═══
-  // → Détermine : schema fournisseurs, workflow achat, réception, tarification
-  {
-    id: 'fournisseurs',
-    icon: '🚚',
-    title: 'Fournisseurs',
-    subtitle: 'Tes achats et ta relation fournisseurs',
-    questions: [
-      {
-        id: 'nb_fournisseurs',
-        label: 'Combien de fournisseurs actifs ?',
-        type: 'choice',
-        options: ['Moins de 10', '10-30', '30-50', '50-100', 'Plus de 100']
-      },
-      {
-        id: 'fournisseurs_types',
-        label: 'Tes fournisseurs principaux ?',
-        type: 'multi',
-        options: ['Vignerons / domaines en direct', 'Négociants', 'Grossistes boissons', 'Fournisseurs épicerie fine / alimentaire', 'Emballages / packaging / coffrets', 'Matériel / équipement']
-      },
-      {
-        id: 'fournisseurs_commande',
-        label: 'Tu commandes comment ?',
-        type: 'multi',
-        options: ['Mail', 'Téléphone', 'Portail en ligne du fournisseur', 'Le commercial passe et prend la commande', 'Application du fournisseur']
-      },
-      {
-        id: 'fournisseurs_frequence',
-        label: 'Tu commandes à quelle fréquence ?',
-        type: 'choice',
-        options: ['Plusieurs fois par semaine', 'Une fois par semaine', '2 fois par mois', 'Une fois par mois', 'Ça dépend du fournisseur']
-      },
-      {
-        id: 'fournisseurs_delai',
-        label: 'Délai moyen entre commande fournisseur et réception ?',
-        type: 'choice',
-        options: ['Le lendemain', '2-3 jours', '1 semaine', '2 semaines+', 'Très variable selon le fournisseur']
-      },
-      {
-        id: 'fournisseurs_tarifs',
-        label: 'Les tarifs fournisseurs, tu les gères comment ?',
-        type: 'choice',
-        options: ['Catalogue papier', 'Fichier Excel', 'Je connais par cœur les principaux', 'Le commercial me dit au téléphone', 'Site web du fournisseur']
-      },
-      {
-        id: 'fournisseurs_reception',
-        label: 'À la réception d\'une livraison fournisseur, tu fais quoi ?',
-        type: 'multi',
-        options: ['Vérification BL vs commande', 'Comptage physique', 'Contrôle qualité / état', 'Contrôle température', 'Mise à jour stock', 'Rangement direct sans vérifier']
-      },
-      {
-        id: 'fournisseurs_litiges',
-        label: 'Des litiges fournisseurs ?',
-        type: 'choice',
-        options: ['Jamais', 'Rarement', 'De temps en temps', 'Régulièrement']
-      },
-      {
-        id: 'fournisseurs_litiges_type',
-        label: 'Quel type ?',
-        type: 'multi',
-        showIf: { q: 'fournisseurs_litiges', notEquals: 'Jamais' },
-        options: ['Produit manquant', 'Mauvais produit livré', 'Retard', 'Problème qualité / casse', 'Erreur de facturation']
-      },
-      {
-        id: 'fournisseurs_paiement',
-        label: 'Tu paies tes fournisseurs comment ?',
-        type: 'multi',
-        options: ['Virement', 'Chèque', 'Prélèvement', 'Traite / LCR', 'CB']
-      }
-    ]
-  },
-
-  // ═══ 9. LIVRAISONS SORTANTES ═══
-  // → Détermine : module tournées, BL numérique, preuve livraison, app livreur
-  {
-    id: 'livraisons',
-    icon: '🚛',
-    title: 'Livraisons clients',
-    subtitle: 'L\'organisation des livraisons sortantes',
-    questions: [
-      {
-        id: 'livraison_qui',
-        label: 'Qui livre ?',
-        type: 'multi',
-        options: ['Employé(s) dédié(s) de la cave', 'Moi-même', 'Transporteur externe (Chronopost, etc.)', 'Le client vient chercher']
-      },
-      {
-        id: 'livraison_repartition',
-        label: 'Quelle part est livrée par vous vs transporteur vs retrait ?',
-        type: 'text',
-        placeholder: 'Ex : 60% nous, 20% transporteur, 20% retrait en boutique'
-      },
-      {
-        id: 'livraison_zone',
-        label: 'Quand vous livrez vous-mêmes, c\'est où ?',
-        type: 'choice',
-        options: ['Rodez ville', 'Agglomération (20 km)', 'Département (Aveyron)', 'Région Occitanie', 'Plus large']
-      },
-      {
-        id: 'livraison_vehicules',
-        label: 'Combien de véhicules de livraison ?',
-        type: 'number',
-        min: 0, max: 10, default: 1, unit: 'véhicules'
-      },
-      {
-        id: 'livraison_frequence',
-        label: 'Combien de livraisons par semaine ?',
-        type: 'choice',
-        options: ['Moins de 5', '5-15', '15-30', '30-50', 'Plus de 50']
-      },
-      {
-        id: 'livraison_tournees',
-        label: 'Les tournées, c\'est planifié comment ?',
-        type: 'choice',
-        options: ['La veille au soir, en regardant les commandes', 'Jours fixes par secteur (ex : mardi = nord)', 'Au fur et à mesure des commandes', 'Le livreur organise sa tournée', 'Pas de planification, au cas par cas']
-      },
-      {
-        id: 'livraison_creneaux',
-        label: 'Des clients imposent des créneaux ?',
-        hint: 'Ex : restaurant = avant 11h, bureau = heures de bureau',
-        type: 'choice',
-        options: ['Oui, beaucoup', 'Quelques-uns (restos surtout)', 'Non, on passe quand on peut', 'Ça dépend']
-      },
-      {
-        id: 'livraison_suivi',
-        label: 'Le client sait quand il va être livré ?',
-        type: 'choice',
-        options: ['On l\'appelle avant de passer', 'On donne un jour approximatif', 'On donne un créneau précis', 'On passe sans prévenir']
-      },
-      {
-        id: 'bons_livraison',
-        label: 'Les bons de livraison, c\'est comment ?',
-        type: 'choice',
-        options: ['Papier carbone (triplicata)', 'Imprimés depuis un logiciel', 'Pas de BL formel', 'Ça dépend']
-      },
-      {
-        id: 'livraison_preuve',
-        label: 'T\'as besoin d\'une preuve de livraison ?',
-        type: 'choice',
-        options: ['Oui, signature du client obligatoire', 'Oui, ce serait bien (photo ou signature)', 'Le BL signé suffit', 'Non, la confiance suffit']
-      },
-      {
-        id: 'livraison_retours',
-        label: 'Y\'a des retours ou consignes ?',
-        hint: 'Palettes, caisses bois, bouteilles vides...',
-        type: 'choice',
-        options: ['Oui, palettes / caisses à récupérer', 'Oui, bouteilles vides consignées', 'Parfois des retours produit', 'Non, rien à récupérer']
-      },
-      {
-        id: 'livraison_cout',
-        label: 'La livraison, c\'est facturé au client ?',
-        type: 'choice',
-        options: ['Gratuit (inclus dans le prix)', 'Facturé au-dessous d\'un certain montant', 'Toujours facturé', 'Ça dépend du client / de la distance']
-      }
-    ]
-  },
-
-  // ═══ 10. CLIENTS PRO ═══
-  // → Détermine : schema client, CRM, segmentation, conditions commerciales
-  {
-    id: 'clients',
-    icon: '🤝',
-    title: 'Clients pro',
-    subtitle: 'Ta relation avec tes clients professionnels',
-    questions: [
-      {
-        id: 'nb_clients_reguliers',
-        label: 'Combien de clients pro réguliers ?',
-        type: 'number',
-        min: 0, max: 500, default: 30, unit: 'clients'
-      },
-      {
-        id: 'clients_types',
-        label: 'C\'est surtout ?',
-        type: 'multi',
-        options: ['Restaurants', 'Bars / cafés', 'Hôtels', 'Épiceries fines / cavistes', 'CE / entreprises', 'Traiteurs / événementiel', 'Collectivités', 'Particuliers gros volumes']
-      },
-      {
-        id: 'clients_fichier',
-        label: 'Les infos de tes clients pro, elles sont où ?',
-        type: 'choice',
-        options: ['Dans ma tête', 'Carnet / cahier', 'Fichier Excel', 'Dans le logiciel de caisse', 'Un peu partout']
-      },
-      {
-        id: 'clients_infos',
-        label: 'Par client pro, t\'as besoin de quoi comme infos ?',
-        type: 'multi',
-        options: ['Nom / raison sociale', 'Adresse de livraison', 'Personne à contacter', 'Téléphone + mail', 'Conditions tarifaires', 'Historique des commandes', 'Conditions de paiement', 'Jours / heures de livraison préférés', 'Notes spéciales']
-      },
-      {
-        id: 'paiement_clients_pro',
-        label: 'Les pro paient comment ?',
-        type: 'multi',
-        options: ['Virement', 'Chèque', 'Prélèvement', 'CB', 'Espèces', 'Traite / LCR']
-      },
-      {
-        id: 'delai_paiement',
-        label: 'Délai de paiement habituel ?',
-        type: 'choice',
-        options: ['Comptant', '30 jours', '30 jours fin de mois', '45 jours', '60 jours', 'Ça dépend du client']
-      },
-      {
-        id: 'impayes',
-        label: 'Des impayés / retards ?',
-        type: 'choice',
-        options: ['Jamais', 'Rarement', 'De temps en temps', 'C\'est un vrai problème']
-      },
-      {
-        id: 'impayes_gestion',
-        label: 'Les relances, c\'est comment ?',
-        type: 'choice',
-        showIf: { q: 'impayes', notEquals: 'Jamais' },
-        options: ['Mail de relance', 'Appel téléphonique', 'Courrier', 'Mon comptable relance', 'Je laisse filer']
-      },
-      {
-        id: 'prospection',
-        label: 'Tu fais de la prospection ?',
-        type: 'choice',
-        options: ['Non, que du bouche-à-oreille', 'Un peu quand j\'ai le temps', 'Oui régulièrement', 'J\'ai un commercial dédié']
-      },
-      {
-        id: 'prospection_comment',
-        label: 'Comment ?',
-        type: 'multi',
-        showIf: { q: 'prospection', notEquals: 'Non, que du bouche-à-oreille' },
-        options: ['Visite terrain', 'Appel téléphonique', 'Mail', 'Foires / salons', 'Recommandations']
-      }
-    ]
-  },
-
-  // ═══ 11. ARGENT ═══
-  // → Détermine : dashboard financier, marges, alertes tréso
-  {
-    id: 'argent',
-    icon: '💰',
-    title: 'Gestion financière',
-    subtitle: 'Trésorerie, marges et suivi',
-    questions: [
-      {
-        id: 'tresorerie_suivi',
-        label: 'Tu suis ta trésorerie comment ?',
-        type: 'choice',
-        options: ['Relevé bancaire', 'Fichier Excel', 'Logiciel de trésorerie', 'Mon comptable me fait un point', 'Pas vraiment']
-      },
-      {
-        id: 'tresorerie_frequence',
-        label: 'Tu regardes ta tréso à quelle fréquence ?',
-        type: 'choice',
-        options: ['Tous les jours', 'Toutes les semaines', 'Tous les mois', 'Quand ça me stresse']
-      },
-      {
-        id: 'marge_visibilite',
-        label: 'Tu connais ta marge par produit ?',
-        type: 'choice',
-        options: ['Oui, bien suivie produit par produit', 'Sur les gros produits oui', 'Marge globale oui, par produit non', 'Pas vraiment']
-      },
-      {
-        id: 'kpi_utiles',
-        label: 'Les chiffres que tu aimerais voir chaque matin ?',
-        type: 'multi',
-        options: ['CA du jour / de la semaine', 'Commandes en attente', 'Stock bas (alertes)', 'Heures travaillées cette semaine', 'Marge brute', 'Impayés en cours', 'Livraisons du jour', 'Comparaison N-1']
-      }
-    ]
-  },
-
-  // ═══ 12. COMMUNICATION ═══
-  // → Détermine : module newsletter, intégration réseaux, site web
-  {
-    id: 'communication',
-    icon: '📣',
-    title: 'Communication',
-    subtitle: 'Présence en ligne et fidélisation',
-    questions: [
-      {
-        id: 'site_web',
-        label: 'T\'as un site web ?',
-        type: 'choice',
-        options: ['Oui, avec e-commerce', 'Oui, vitrine (pas de vente en ligne)', 'Oui, mais pas à jour', 'Non', 'En projet']
-      },
-      {
-        id: 'site_web_techno',
-        label: 'C\'est fait avec quoi ?',
-        type: 'choice',
-        showIf: { q: 'site_web', notEquals: 'Non' },
-        options: ['WordPress / WooCommerce', 'Shopify', 'Wix', 'Prestashop', 'Fait par un prestataire (je sais pas)', 'Autre']
-      },
-      {
-        id: 'reseaux_sociaux',
-        label: 'Réseaux sociaux ?',
-        type: 'multi',
-        options: ['Facebook', 'Instagram', 'Google Business', 'LinkedIn', 'TikTok', 'Aucun']
-      },
-      {
-        id: 'reseaux_qui',
-        label: 'Qui s\'en occupe ?',
-        type: 'choice',
-        showIf: { q: 'reseaux_sociaux', notIncludes: 'Aucun' },
-        options: ['Moi', 'Un employé', 'Prestataire / community manager', 'Personne régulièrement']
-      },
-      {
-        id: 'newsletters',
-        label: 'Tu envoies des promos / newsletters ?',
-        type: 'choice',
-        options: ['Oui régulièrement', 'De temps en temps', 'J\'aimerais mais pas le temps', 'Non']
-      },
-      {
-        id: 'evenements',
-        label: 'Tu organises des événements ?',
-        type: 'multi',
-        options: ['Dégustations en boutique', 'Foires aux vins', 'Salons / marchés', 'Soirées thématiques', 'Ateliers accord mets-vins', 'Non']
-      }
-    ]
-  },
-
-  // ═══ 13. CE QU'ON POURRAIT FAIRE POUR TOI ═══
-  // → Détermine : quelles features builder, dans quel ordre
-  {
-    id: 'propositions',
-    icon: '💡',
-    title: 'Ce qu\'on pourrait faire pour toi',
-    subtitle: 'Note chaque idée de 1 (bof) à 5 (je veux ça). Ça nous dit quoi construire en premier.',
-    questions: [
-      {
-        id: 'prop_planning_auto',
-        label: 'Le planning se génère tout seul : tu définis les règles (qui peut aller où, combien de personnes par site, jours de repos), et l\'outil propose un planning optimal chaque mois. Tu n\'as plus qu\'à ajuster.',
-        type: 'scale', min: 1, max: 5,
-        labels: ['Bof', 'Je veux ça']
-      },
-      {
-        id: 'prop_mail_tri',
-        label: 'Tes mails sont triés automatiquement : les commandes deviennent des commandes dans l\'outil, les demandes de prix sont pré-répondues, les spams disparaissent. Tu ne vois que ce qui compte.',
-        type: 'scale', min: 1, max: 5,
-        labels: ['Bof', 'Je veux ça']
-      },
-      {
-        id: 'prop_commandes_digitales',
-        label: 'Les commandes sont centralisées : qu\'elles arrivent par mail, téléphone ou en boutique, tout atterrit au même endroit. Le préparateur voit la liste sur un écran, coche ce qu\'il prépare, le livreur récupère la tournée.',
-        type: 'scale', min: 1, max: 5,
-        labels: ['Bof', 'Je veux ça']
-      },
-      {
-        id: 'prop_stock_temps_reel',
-        label: 'Tu sais en temps réel ce que tu as en stock, sur chaque site. Quand ça descend sous un seuil, tu reçois une alerte. L\'inventaire se fait sur tablette en scannant les produits.',
-        type: 'scale', min: 1, max: 5,
-        labels: ['Bof', 'Je veux ça']
-      },
-      {
-        id: 'prop_tournees',
-        label: 'Les tournées de livraison s\'organisent toutes seules : les commandes du jour sont regroupées par zone, l\'itinéraire est optimisé, le livreur a tout sur son téléphone.',
-        type: 'scale', min: 1, max: 5,
-        labels: ['Bof', 'Je veux ça']
-      },
-      {
-        id: 'prop_facturation',
-        label: 'Les factures et BL se génèrent automatiquement à partir des commandes. Plus besoin de les refaire à la main. L\'export pour le comptable est prêt en un clic.',
-        type: 'scale', min: 1, max: 5,
-        labels: ['Bof', 'Je veux ça']
-      },
-      {
-        id: 'prop_paie_export',
-        label: 'En fin de mois, les heures de chaque employé sont prêtes : pointage automatique, heures sup calculées, congés déduits. Tu envoies le récap au cabinet en un clic.',
-        type: 'scale', min: 1, max: 5,
-        labels: ['Bof', 'Je veux ça']
-      },
-      {
-        id: 'prop_crm',
-        label: 'Tu as une fiche par client pro avec tout : historique des commandes, tarifs négociés, contacts, préférences de livraison. Quand il appelle, tu vois tout en un coup d\'œil.',
-        type: 'scale', min: 1, max: 5,
-        labels: ['Bof', 'Je veux ça']
-      },
-      {
-        id: 'prop_dashboard',
-        label: 'Chaque matin, un tableau de bord te montre : les commandes du jour, les livraisons, qui travaille, les alertes stock, les impayés. Tout sur un seul écran.',
-        type: 'scale', min: 1, max: 5,
-        labels: ['Bof', 'Je veux ça']
-      },
-      {
-        id: 'prop_relances',
-        label: 'Les relances impayés partent automatiquement : mail poli à J+7, rappel à J+15, alerte pour toi à J+30.',
-        type: 'scale', min: 1, max: 5,
-        labels: ['Bof', 'Je veux ça']
-      },
-      {
-        id: 'prop_reappro',
-        label: 'L\'outil te propose les réapprovisionnements : "tu as vendu 24 bouteilles de X ce mois, il t\'en reste 6, je te prépare un bon de commande fournisseur ?"',
-        type: 'scale', min: 1, max: 5,
-        labels: ['Bof', 'Je veux ça']
-      },
-      {
-        id: 'prop_recurrentes',
-        label: 'Les commandes récurrentes sont automatisées : chaque lundi, l\'outil prépare la commande habituelle du Restaurant Machin et te demande juste "on envoie ?"',
-        type: 'scale', min: 1, max: 5,
-        labels: ['Bof', 'Je veux ça']
-      },
-      {
-        id: 'prop_autre',
-        label: 'Autre chose que tu aimerais que l\'outil fasse ?',
-        type: 'text',
-        placeholder: 'Dis ce qui te passe par la tête, même si ça paraît fou'
-      }
-    ]
-  },
-
-  // ═══ 14. PRIORITÉS ═══
-  // → Détermine : ordre de dev des modules, ce qui passe en V1
-  {
-    id: 'priorites',
-    icon: '🎯',
-    title: 'Tes priorités',
-    subtitle: 'Ce qui est le plus important pour toi — ça détermine ce qu\'on construit en premier',
-    questions: [
-      {
-        id: 'assistant_1',
-        label: 'Si l\'outil pouvait faire UN seul truc pour toi, ce serait quoi ?',
-        type: 'text',
-        placeholder: 'Le truc qui te libérerait le plus au quotidien'
-      },
-      {
-        id: 'assistant_2',
-        label: 'Et le deuxième ?',
-        type: 'text',
-        placeholder: 'La deuxième chose qui te pèse le plus'
-      },
-      {
-        id: 'truc_devrait_pas',
-        label: 'Un truc que tu fais et que tu devrais pas faire toi-même ?',
-        type: 'text',
-        placeholder: 'Le truc que tu devrais déléguer mais que tu fais quand même'
-      },
-      {
-        id: 'douleur_scale',
-        label: 'Note ta douleur sur chaque sujet :',
-        hint: '1 = tranquille, 5 = la galère',
-        type: 'multi-scale',
-        items: [
-          { id: 'douleur_planning', label: 'Planning / organisation équipe' },
-          { id: 'douleur_mails', label: 'Gestion des mails' },
-          { id: 'douleur_commandes', label: 'Commandes / préparation' },
-          { id: 'douleur_stocks', label: 'Suivi des stocks' },
-          { id: 'douleur_livraisons', label: 'Livraisons' },
-          { id: 'douleur_fournisseurs', label: 'Gestion fournisseurs' },
-          { id: 'douleur_compta', label: 'Compta / facturation' },
-          { id: 'douleur_clients', label: 'Suivi clients pro' },
-          { id: 'douleur_commercial', label: 'Prospection / communication' }
-        ],
-        min: 1, max: 5,
-        labels: ['Tranquille', 'La galère']
-      },
-      {
-        id: 'reve',
-        label: 'Si l\'outil était magique, il ferait quoi que tu penses impossible aujourd\'hui ?',
-        type: 'text',
-        placeholder: 'Rêve un peu — même si ça paraît fou'
-      },
-      {
-        id: 'oubli',
-        label: 'On a oublié un truc important ?',
-        type: 'text',
-        placeholder: 'Un sujet qu\'on n\'a pas abordé et qui te prend du temps...'
-      }
-    ]
+  function flushQuestion() {
+    if (!currentQuestion) return;
+    if (multiBuffer.length > 0) currentQuestion.multiOptions = multiBuffer;
+    if (tableBuffer.length > 0) currentQuestion.tableLines = tableBuffer;
+    if (currentSubsection) currentSubsection.items.push(currentQuestion);
+    else if (currentSection) currentSection.preItems.push(currentQuestion);
+    currentQuestion = null;
+    multiBuffer = [];
+    tableBuffer = [];
+    inTable = false;
   }
-];
+  function flushIntro(target) {
+    if (introBuffer.length === 0) return;
+    target.intro = introBuffer.join(" ").replace(/^>\s*\*?|\*?$/g, "").trim();
+    introBuffer = [];
+    collectingIntro = false;
+  }
 
-// ─── STATE ──────────────────────────────────────────────────────────────────────
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const line = raw.trim();
 
-const STORAGE_KEY = 'cave-ruthene-diagnostic';
-let state = {};
-let currentSection = 0;
-
-function loadState() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      state = parsed.state || {};
-      currentSection = parsed.currentSection || 0;
+    // Section
+    const secMatch = line.match(/^## SECTION (\S+) — (.+?)(?: \(.*\))?$/);
+    if (secMatch) {
+      flushQuestion();
+      currentSection = {
+        number: secMatch[1],
+        title: secMatch[2],
+        intro: "",
+        preItems: [],
+        subsections: []
+      };
+      currentSubsection = null;
+      sections.push(currentSection);
+      continue;
     }
-  } catch(e) {}
-}
-
-function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, currentSection }));
-    const el = document.getElementById('saved');
-    el.classList.add('show');
-    setTimeout(() => el.classList.remove('show'), 1500);
-  } catch(e) {}
-}
-
-function getVal(qId) { return state[qId]; }
-
-function setVal(qId, val) {
-  state[qId] = val;
-  checkConditionals();
-  saveState();
-}
-
-// ─── RENDERING ──────────────────────────────────────────────────────────────────
-
-function updateProgress() {
-  const pct = Math.round(((currentSection) / SECTIONS.length) * 100);
-  document.getElementById('progressFill').style.width = pct + '%';
-  document.getElementById('progressText').textContent = (currentSection + 1) + ' / ' + SECTIONS.length;
-}
-
-function checkConditionals() {
-  document.querySelectorAll('[data-show-if]').forEach(el => {
-    const cond = JSON.parse(el.dataset.showIf);
-    let show = false;
-    const val = getVal(cond.q);
-    if (cond.equals) show = val === cond.equals;
-    else if (cond.notEquals) show = val && val !== cond.notEquals;
-    else if (cond.includes && Array.isArray(val)) show = val.includes(cond.includes);
-    else if (cond.notIncludes && Array.isArray(val)) show = !val.includes(cond.notIncludes);
-    else if (cond.includes && typeof val === 'string') show = val === cond.includes;
-    el.style.display = show ? '' : 'none';
-    el.classList.toggle('visible', show);
-  });
-}
-
-function renderQuestion(q) {
-  let html = '<div class="card"';
-  if (q.showIf) html = '<div class="card sub-questions" data-show-if=\'' + JSON.stringify(q.showIf) + '\'';
-  html += '>';
-  html += '<label class="q-label">' + q.label;
-  if (q.hint) html += ' <span class="q-hint">' + q.hint + '</span>';
-  html += '</label>';
-
-  if (q.type === 'choice') {
-    html += '<div class="choices">';
-    (q.options || []).forEach(opt => {
-      const sel = getVal(q.id) === opt ? ' selected' : '';
-      html += '<div class="choice' + sel + '" onclick="selectChoice(\'' + q.id + '\', this, \'' + opt.replace(/'/g, "\\'") + '\')">' + opt + '</div>';
-    });
-    html += '</div>';
-  }
-  else if (q.type === 'multi') {
-    html += '<div class="check-list">';
-    const selected = getVal(q.id) || [];
-    (q.options || []).forEach(opt => {
-      const chk = selected.includes(opt) ? ' checked' : '';
-      html += '<div class="check-item' + chk + '" onclick="toggleMulti(\'' + q.id + '\', this, \'' + opt.replace(/'/g, "\\'") + '\', ' + (q.max || 99) + ')"><div class="check-box"></div><span>' + opt + '</span></div>';
-    });
-    html += '</div>';
-  }
-  else if (q.type === 'text') {
-    const val = getVal(q.id) || '';
-    const isLong = q.placeholder && q.placeholder.length > 60;
-    if (isLong) {
-      html += '<textarea placeholder="' + (q.placeholder || '') + '" oninput="setVal(\'' + q.id + '\', this.value)">' + val + '</textarea>';
-    } else {
-      html += '<input type="text" placeholder="' + (q.placeholder || '') + '" value="' + val.replace(/"/g, '&quot;') + '" oninput="setVal(\'' + q.id + '\', this.value)">';
+    // Subsection
+    const subMatch = line.match(/^### (\d+(?:\.\d+)*) — (.+)$/);
+    if (subMatch) {
+      flushQuestion();
+      currentSubsection = {
+        number: subMatch[1],
+        title: subMatch[2],
+        intro: "",
+        items: []
+      };
+      if (currentSection) currentSection.subsections.push(currentSubsection);
+      continue;
     }
-  }
-  else if (q.type === 'number') {
-    const val = getVal(q.id) ?? q.default ?? q.min ?? 0;
-    if (getVal(q.id) === undefined && q.default !== undefined) setVal(q.id, q.default);
-    html += '<div class="number-input">';
-    html += '<button onclick="stepNumber(\'' + q.id + '\', -1, ' + q.min + ', ' + q.max + ')">−</button>';
-    html += '<span class="num-value" id="num_' + q.id + '">' + val + '</span>';
-    html += '<span class="num-unit">' + (q.unit || '') + '</span>';
-    html += '<button onclick="stepNumber(\'' + q.id + '\', 1, ' + q.min + ', ' + q.max + ')">+</button>';
-    html += '</div>';
-  }
-  else if (q.type === 'scale') {
-    html += '<div class="scale-row">';
-    for (let i = q.min; i <= q.max; i++) {
-      const sel = getVal(q.id) === i ? ' selected' : '';
-      html += '<div class="scale-btn' + sel + '" onclick="selectScale(\'' + q.id + '\', this, ' + i + ')">' + i + '</div>';
+    // Bloc citation > *italique*
+    if (line.startsWith("> ")) {
+      const cleaned = line.replace(/^>\s*\*?|\*?$/g, "").trim();
+      if (currentSubsection) currentSubsection.intro = cleaned;
+      else if (currentSection && !currentSection.intro) currentSection.intro = cleaned;
+      continue;
     }
-    html += '</div>';
-    if (q.labels) html += '<div class="scale-labels"><span>' + q.labels[0] + '</span><span>' + q.labels[1] + '</span></div>';
-  }
-  else if (q.type === 'multi-scale') {
-    q.items.forEach(item => {
-      html += '<div style="margin-bottom:.75rem"><div style="font-size:.85rem;margin-bottom:.35rem;font-weight:500">' + item.label + '</div>';
-      html += '<div class="scale-row">';
-      for (let i = q.min; i <= q.max; i++) {
-        const sel = getVal(item.id) === i ? ' selected' : '';
-        html += '<div class="scale-btn' + sel + '" onclick="selectScale(\'' + item.id + '\', this, ' + i + ')">' + i + '</div>';
+    // Question
+    const qMatch = line.match(/^\*\*(\d+(?:\.\d+)+)\*\*\s+\[([^\]]+)\]\s+(.+)$/);
+    if (qMatch) {
+      flushQuestion();
+      currentQuestion = {
+        id: qMatch[1],
+        type: qMatch[2].trim(),
+        text: qMatch[3].trim(),
+        multiOptions: [],
+        tableLines: []
+      };
+      continue;
+    }
+    // Ligne de tableau
+    if (line.startsWith("|") && line.endsWith("|")) {
+      if (currentQuestion && (currentQuestion.type === "tableau" || currentQuestion.text.includes("tableau"))) {
+        if (line.match(/^\|[\s\-:|]+\|$/)) continue; // séparateur tableau
+        tableBuffer.push(line);
+        inTable = true;
+        continue;
       }
-      html += '</div></div>';
-    });
-    if (q.labels) html += '<div class="scale-labels"><span>' + q.labels[0] + '</span><span>' + q.labels[1] + '</span></div>';
+      // tableau hors question (section 15 par exemple) → ignoré ici
+      continue;
+    }
+    // Item de liste pour [multi]
+    if (line.startsWith("- ") && currentQuestion && currentQuestion.type === "multi") {
+      multiBuffer.push(line.substring(2).trim());
+      continue;
+    }
+    // Texte explicatif après une question (ex: "*Duplique la ligne 16 fois.*")
+    if (line.startsWith("*") && line.endsWith("*") && currentQuestion) {
+      if (!currentQuestion.hint) currentQuestion.hint = line.replace(/^\*|\*$/g, "").trim();
+      continue;
+    }
+    // Ligne vide ou séparateur
+    if (line === "" || line === "---") {
+      // commit le tableau si en cours
+      continue;
+    }
+    // Texte libre dans une section (rare, on l'ignore pour V1)
+  }
+  flushQuestion();
+
+  return sections.filter(s => s.preItems.length > 0 || s.subsections.length > 0);
+}
+
+// ============ RENDERER ============
+
+function renderTag(type) {
+  if (type === "prix 50€") return `<span class="q-tag prix">★ 50 €/mois</span>`;
+  return `<span class="q-tag">${escapeHTML(type)}</span>`;
+}
+
+function escapeHTML(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function inlineMD(text) {
+  return escapeHTML(text)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+
+function renderInput(q) {
+  const id = `q_${q.id.replace(/\./g, "_")}`;
+  const type = q.type.toLowerCase();
+
+  // [tableau]
+  if (type === "tableau" && q.tableLines && q.tableLines.length > 0) {
+    return renderTable(q, id);
   }
 
-  html += '</div>';
+  // [prix 50€]
+  if (type === "prix 50€" || type === "prix 50€" || q.type === "prix 50€") {
+    return `<div class="options">
+      <label class="opt prix-oui"><input type="radio" name="${id}" value="oui"><span>Oui, je prendrais à 50 €/mois</span></label>
+      <label class="opt prix-non"><input type="radio" name="${id}" value="non"><span>Non, pas intéressé</span></label>
+      <label class="opt"><input type="radio" name="${id}" value="je ne sais pas"><span>Je ne sais pas</span></label>
+    </div>`;
+  }
+
+  // [oui/non]
+  if (type === "oui/non") {
+    return `<div class="options">
+      <label class="opt"><input type="radio" name="${id}" value="oui"><span>Oui</span></label>
+      <label class="opt"><input type="radio" name="${id}" value="non"><span>Non</span></label>
+      <label class="opt"><input type="radio" name="${id}" value="je ne sais pas"><span>Je ne sais pas</span></label>
+    </div>`;
+  }
+
+  // [oui/non + nombre], [oui/non + détails], [oui/non + fréquence], [oui/non + nom]
+  if (type.startsWith("oui/non +")) {
+    const suffix = type.split("+")[1].trim();
+    return `<div class="options">
+      <label class="opt"><input type="radio" name="${id}_yn" value="oui"><span>Oui</span></label>
+      <label class="opt"><input type="radio" name="${id}_yn" value="non"><span>Non</span></label>
+      <label class="opt"><input type="radio" name="${id}_yn" value="je ne sais pas"><span>Je ne sais pas</span></label>
+    </div>
+    <input type="${suffix === 'nombre' ? 'number' : 'text'}" name="${id}_detail" placeholder="${escapeHTML(suffix)}" style="margin-top: 0.5rem;">`;
+  }
+
+  // [nombre]
+  if (type === "nombre") {
+    return `<input type="number" name="${id}" placeholder="Saisis un chiffre">`;
+  }
+
+  // [note 1-5]
+  if (type === "note 1-5") {
+    let html = `<div class="note-scale">`;
+    for (let i = 1; i <= 5; i++) {
+      html += `<label class="opt"><input type="radio" name="${id}" value="${i}"><span>${i}</span></label>`;
+    }
+    html += `</div>`;
+    return html;
+  }
+
+  // [multi]
+  if (type === "multi") {
+    if (q.multiOptions && q.multiOptions.length > 0) {
+      return `<div class="options vertical">` +
+        q.multiOptions.map((opt, idx) =>
+          `<label class="opt"><input type="checkbox" name="${id}_${idx}" value="${escapeHTML(opt)}"><span>${escapeHTML(opt)}</span></label>`
+        ).join("") +
+        `</div>`;
+    }
+    return `<textarea name="${id}" placeholder="Plusieurs options possibles (sépare par des virgules ou retours à la ligne)"></textarea>`;
+  }
+
+  // [choix]
+  if (type === "choix") {
+    // Essai d'extraire les options inline depuis la question : "A / B / C / D"
+    const m = q.text.match(/:\s*(.+\/.+)\.?$/);
+    if (m) {
+      const opts = m[1].split("/").map(s => s.trim().replace(/\.$/, ""));
+      return `<div class="options vertical">` +
+        opts.map((opt, idx) =>
+          `<label class="opt"><input type="radio" name="${id}" value="${escapeHTML(opt)}"><span>${escapeHTML(opt)}</span></label>`
+        ).join("") +
+        `</div>`;
+    }
+    return `<input type="text" name="${id}" placeholder="Précise ton choix">`;
+  }
+
+  // [texte long]
+  if (type === "texte long" || type === "text long") {
+    return `<textarea name="${id}" placeholder="Réponds librement (plusieurs phrases possibles)" rows="4"></textarea>`;
+  }
+
+  // [texte] / [text] (par défaut)
+  return `<input type="text" name="${id}" placeholder="Ta réponse">`;
+}
+
+function renderTable(q, baseId) {
+  if (!q.tableLines || q.tableLines.length === 0) return "";
+  const rows = q.tableLines.map(l => l.split("|").slice(1, -1).map(s => s.trim()));
+  if (rows.length === 0) return "";
+  const headers = rows[0];
+  const dataRows = rows.slice(1);
+  let html = `<div class="table-wrap"><table class="q-table"><thead><tr>`;
+  headers.forEach(h => html += `<th>${inlineMD(h)}</th>`);
+  html += `</tr></thead><tbody>`;
+  // Toujours offrir au moins quelques lignes vides
+  const minRows = Math.max(dataRows.length, 3);
+  for (let r = 0; r < minRows; r++) {
+    html += `<tr>`;
+    headers.forEach((_, c) => {
+      const dataCell = dataRows[r]?.[c] ?? "";
+      // Si la cellule contient un libellé pré-rempli (ex: "Moutiers", "Lundi"), on l'affiche en label
+      const isLabel = dataCell && c === 0 && !dataCell.match(/^[\s.]*$/) && !dataCell.startsWith("…");
+      if (isLabel) {
+        html += `<td><strong>${inlineMD(dataCell)}</strong></td>`;
+      } else {
+        const cellId = `${baseId}_r${r}_c${c}`;
+        html += `<td><input type="text" name="${cellId}" placeholder=""></td>`;
+      }
+    });
+    html += `</tr>`;
+  }
+  // 2 lignes supplémentaires vides pour permettre d'ajouter
+  for (let r = 0; r < 2; r++) {
+    html += `<tr>`;
+    headers.forEach((_, c) => {
+      const cellId = `${baseId}_extra${r}_c${c}`;
+      html += `<td><input type="text" name="${cellId}" placeholder=""></td>`;
+    });
+    html += `</tr>`;
+  }
+  html += `</tbody></table></div>`;
   return html;
 }
 
-function render() {
-  const app = document.getElementById('app');
-  const sec = SECTIONS[currentSection];
-  let html = '<div class="section active">';
-  html += '<div class="section-header"><div class="section-icon">' + sec.icon + '</div><div><h2>' + sec.title + '</h2><p>' + sec.subtitle + '</p></div></div>';
-  sec.questions.forEach(q => { html += renderQuestion(q); });
-  html += '<div class="nav-buttons">';
-  if (currentSection > 0) html += '<button class="btn btn-prev" onclick="goSection(-1)">← Retour</button>';
-  if (currentSection < SECTIONS.length - 1) {
-    html += '<button class="btn btn-next" onclick="goSection(1)">Suivant →</button>';
-  } else {
-    html += '<button class="btn btn-next btn-export" onclick="showResults()">Voir le récap</button>';
+function renderQuestion(q) {
+  const inputs = renderInput(q);
+  return `<div class="question" data-qid="${q.id}" data-qtype="${escapeHTML(q.type)}">
+    <div class="question-header">
+      <span class="q-id">${q.id}</span>
+      <div>
+        ${renderTag(q.type)}
+        <span class="q-text">${inlineMD(q.text)}</span>
+        ${q.hint ? `<p class="hint">${inlineMD(q.hint)}</p>` : ""}
+      </div>
+    </div>
+    ${inputs}
+  </div>`;
+}
+
+function renderSection(section, idx) {
+  let html = `<section class="section" data-sidx="${idx}" data-snum="${section.number}">
+    <div class="section-header">
+      <h2>Section ${section.number} — ${escapeHTML(section.title)}</h2>
+      <div class="meta">${countQuestions(section)} questions</div>
+    </div>`;
+  if (section.intro) html += `<div class="section-intro">${inlineMD(section.intro)}</div>`;
+  section.preItems.forEach(q => html += renderQuestion(q));
+  section.subsections.forEach(sub => {
+    html += `<div class="subsection"><h3>${escapeHTML(sub.number)} — ${escapeHTML(sub.title)}</h3>`;
+    if (sub.intro) html += `<div class="subsection-intro">${inlineMD(sub.intro)}</div>`;
+    sub.items.forEach(q => html += renderQuestion(q));
+    html += `</div>`;
+  });
+  // Section 15 — récap dynamique
+  if (section.number === "15") {
+    html += renderSection15();
   }
-  html += '</div></div>';
-  app.innerHTML = html;
-  checkConditionals();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  html += `</section>`;
+  return html;
 }
 
-function goSection(dir) {
-  currentSection = Math.max(0, Math.min(SECTIONS.length - 1, currentSection + dir));
-  saveState();
-  render();
+function countQuestions(section) {
+  let c = section.preItems.length;
+  section.subsections.forEach(s => c += s.items.length);
+  return c;
+}
+
+function renderSection15() {
+  return `
+    <div class="subsection">
+      <h3>Récap personnalisé — calculé en temps réel</h3>
+      <div id="recap-container">
+        <table class="recap-table" id="recap-table">
+          <thead><tr><th>Code</th><th>Fonction</th><th>Coché</th><th class="price">Coût mensuel</th></tr></thead>
+          <tbody id="recap-body"></tbody>
+        </table>
+        <div class="recap-total">
+          <div class="label">Total de tes choix</div>
+          <div class="amount" id="recap-amount">0 €/mois</div>
+          <div class="annual" id="recap-annual">0 €/an — soit 0 features cochées</div>
+        </div>
+      </div>
+    </div>
+    <div class="subsection">
+      <h3>Trois scénarios chiffrés</h3>
+      <div class="table-wrap">
+        <table class="scenario-table">
+          <thead>
+            <tr><th>Scénario</th><th>Délai</th><th>Coût initial</th><th>Coût mensuel</th><th>À qui ça parle</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>A. Tout sur-mesure</td>
+              <td>3 à 6 mois</td>
+              <td>8 à 15 k€</td>
+              <td>100 à 200 €/mois</td>
+              <td>Règles uniques sur &gt; 7 modules sur 9, tu veux tout maîtriser.</td>
+            </tr>
+            <tr class="recommended">
+              <td>B. Hybride</td>
+              <td>1 à 2 mois</td>
+              <td>3 à 6 k€</td>
+              <td>Modulable (~200-500 €/mois)</td>
+              <td>Cas le plus fréquent. Custom là où ça compte, SaaS marché là où ça suffit.</td>
+            </tr>
+            <tr>
+              <td>C. 100 % SaaS marché</td>
+              <td>2 à 3 semaines</td>
+              <td>1 à 2 k€</td>
+              <td>600 à 1 200 €/mois</td>
+              <td>Tu veux aller vite, besoins standards.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint" style="margin-top: 1rem;">Cette estimation est un cadre d'arbitrage, pas un devis ferme. Après lecture de tes réponses, on revient avec une proposition chiffrée précise pour les 3 scénarios.</p>
+    </div>
+  `;
+}
+
+// ============ NAVIGATION ============
+
+function renderNav() {
+  const nav = document.getElementById("nav");
+  nav.innerHTML = sections.map((s, idx) =>
+    `<a class="nav-item" data-sidx="${idx}" href="#">
+      ${escapeHTML(s.number)}. ${escapeHTML(s.title)}
+      <div class="nav-item-progress"><div class="nav-item-progress-bar" id="navbar-${idx}"></div></div>
+    </a>`
+  ).join("");
+  document.querySelectorAll(".nav-item").forEach(el => {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      goToSection(parseInt(el.dataset.sidx));
+      closeMobileMenu();
+    });
+  });
+}
+
+function goToSection(idx) {
+  if (idx < 0 || idx >= sections.length) return;
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(s => s.classList.remove("active"));
+  const sec = document.querySelector(`.section[data-sidx="${idx}"]`);
+  const navItem = document.querySelector(`.nav-item[data-sidx="${idx}"]`);
+  if (sec) sec.classList.add("active");
+  if (navItem) navItem.classList.add("active");
+  currentSectionIdx = idx;
+  window.scrollTo(0, 0);
+  document.getElementById("prevBtn").disabled = idx === 0;
+  document.getElementById("nextBtn").disabled = idx === sections.length - 1;
+  if (sections[idx].number === "15") updateRecap();
+}
+
+function openMobileMenu() {
+  document.getElementById("sidebar").classList.add("open");
+  document.getElementById("sidebarOverlay").classList.add("open");
+}
+function closeMobileMenu() {
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("sidebarOverlay").classList.remove("open");
+}
+
+// ============ SAVE / LOAD ============
+
+function saveAnswers() {
+  const data = {};
+  document.querySelectorAll("input, textarea, select").forEach(el => {
+    if (!el.name) return;
+    if (el.type === "checkbox" || el.type === "radio") {
+      if (el.checked) data[el.name] = el.value;
+    } else if (el.value) {
+      data[el.name] = el.value;
+    }
+  });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  const text = document.getElementById("saveText");
+  text.textContent = "Sauvegardé · " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   updateProgress();
+  updateRecap();
 }
 
-// ─── INTERACTIONS ───────────────────────────────────────────────────────────────
-
-function selectChoice(qId, el, val) {
-  setVal(qId, val);
-  render();
-}
-
-function toggleMulti(qId, el, val, max) {
-  let arr = getVal(qId) || [];
-  if (arr.includes(val)) arr = arr.filter(v => v !== val);
-  else { if (arr.length >= max) return; arr.push(val); }
-  setVal(qId, arr);
-  render();
-}
-
-function stepNumber(qId, dir, min, max) {
-  let val = Math.max(min, Math.min(max, (getVal(qId) ?? min) + dir));
-  setVal(qId, val);
-  const el = document.getElementById('num_' + qId);
-  if (el) el.textContent = val;
-}
-
-function selectScale(qId, el, val) {
-  setVal(qId, val);
-  el.parentElement.querySelectorAll('.scale-btn').forEach(b => b.classList.remove('selected'));
-  el.classList.add('selected');
-}
-
-// ─── RESULTS ────────────────────────────────────────────────────────────────────
-
-function showResults() {
-  const app = document.getElementById('app');
-  let html = '<div class="results-container active">';
-  html += '<div class="section-header"><div class="section-icon">📋</div><div><h2>Récapitulatif</h2><p>Toutes les réponses — prêt à copier</p></div></div>';
-
-  SECTIONS.forEach(sec => {
-    html += '<div class="result-block"><h3>' + sec.icon + ' ' + sec.title + '</h3>';
-    sec.questions.forEach(q => {
-      let val = getVal(q.id);
-      if (q.type === 'multi-scale' && q.items) {
-        q.items.forEach(item => {
-          const v = getVal(item.id);
-          if (v !== undefined) html += '<div class="result-item"><span class="result-key">' + item.label + '</span><span class="result-val">' + v + '/5</span></div>';
-        });
-        return;
-      }
-      if (val === undefined || val === '' || (Array.isArray(val) && val.length === 0)) return;
-      if (q.showIf) {
-        const cond = q.showIf;
-        const pv = getVal(cond.q);
-        let show = false;
-        if (cond.equals) show = pv === cond.equals;
-        else if (cond.notEquals) show = pv && pv !== cond.notEquals;
-        else if (cond.includes && Array.isArray(pv)) show = pv.includes(cond.includes);
-        else if (cond.notIncludes && Array.isArray(pv)) show = !pv.includes(cond.notIncludes);
-        if (!show) return;
-      }
-      const display = Array.isArray(val) ? val.join(', ') : val;
-      html += '<div class="result-item"><span class="result-key">' + q.label.replace(/<[^>]*>/g,'').substring(0,60) + '</span><span class="result-val">' + display + '</span></div>';
+function loadAnswers() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    Object.entries(data).forEach(([key, value]) => {
+      const els = document.getElementsByName(key);
+      els.forEach(el => {
+        if (el.type === "checkbox" || el.type === "radio") {
+          if (el.value === value) el.checked = true;
+        } else {
+          el.value = value;
+        }
+      });
     });
-    html += '</div>';
-  });
-
-  html += '<div class="nav-buttons" style="flex-direction:column;gap:.5rem">';
-  html += '<button class="btn btn-export" onclick="copyResults()">Copier les résultats</button>';
-  html += '<button class="btn btn-prev" style="width:100%;justify-content:center" onclick="currentSection=SECTIONS.length-1;render();updateProgress();">← Modifier</button>';
-  html += '</div></div>';
-
-  app.innerHTML = html;
-  document.getElementById('progressFill').style.width = '100%';
-  document.getElementById('progressText').textContent = 'Terminé';
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) {
+    console.error("Load error:", e);
+  }
 }
 
-function copyResults() {
-  let text = '# Diagnostic Cave Ruthène — ' + new Date().toLocaleDateString('fr-FR') + '\n';
+// ============ PROGRESS ============
 
-  SECTIONS.forEach(sec => {
-    text += '\n## ' + sec.icon + ' ' + sec.title + '\n';
-    sec.questions.forEach(q => {
-      let val = getVal(q.id);
-      if (q.type === 'multi-scale' && q.items) {
-        q.items.forEach(item => {
-          const v = getVal(item.id);
-          if (v !== undefined) text += '- **' + item.label + '** : ' + v + '/5\n';
-        });
-        return;
-      }
-      if (val === undefined || val === '' || (Array.isArray(val) && val.length === 0)) return;
-      if (q.showIf) {
-        const cond = q.showIf;
-        const pv = getVal(cond.q);
-        let show = false;
-        if (cond.equals) show = pv === cond.equals;
-        else if (cond.notEquals) show = pv && pv !== cond.notEquals;
-        else if (cond.includes && Array.isArray(pv)) show = pv.includes(cond.includes);
-        else if (cond.notIncludes && Array.isArray(pv)) show = !pv.includes(cond.notIncludes);
-        if (!show) return;
-      }
-      const display = Array.isArray(val) ? val.join(', ') : val;
-      text += '- **' + q.label.replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim() + '** : ' + display + '\n';
+function updateProgress() {
+  let total = 0, filled = 0;
+  const seen = new Set();
+  document.querySelectorAll(".section").forEach((sec, idx) => {
+    let sTotal = 0, sFilled = 0;
+    sec.querySelectorAll(".question").forEach(q => {
+      sTotal++;
+      const inputs = q.querySelectorAll("input, textarea, select");
+      let isFilled = false;
+      inputs.forEach(el => {
+        if (!el.name) return;
+        if ((el.type === "radio" || el.type === "checkbox") && el.checked) isFilled = true;
+        if ((el.type === "text" || el.type === "number" || el.tagName === "TEXTAREA") && el.value.trim()) isFilled = true;
+      });
+      if (isFilled) sFilled++;
     });
+    total += sTotal;
+    filled += sFilled;
+    const navItem = document.querySelector(`.nav-item[data-sidx="${idx}"]`);
+    const bar = document.getElementById(`navbar-${idx}`);
+    if (bar) bar.style.width = sTotal > 0 ? (sFilled / sTotal * 100) + "%" : "0%";
+    if (navItem) {
+      if (sFilled === sTotal && sTotal > 0) navItem.classList.add("complete");
+      else navItem.classList.remove("complete");
+    }
   });
+  const pct = total > 0 ? Math.round(filled / total * 100) : 0;
+  document.getElementById("progressBar").style.width = pct + "%";
+  document.getElementById("progressText").textContent = `${pct} % rempli — ${filled} / ${total} questions`;
+}
 
-  text += '\n---\n```json\n' + JSON.stringify(state, null, 2) + '\n```\n';
+// ============ SECTION 15 RECAP ============
 
-  navigator.clipboard.writeText(text).then(() => {
-    const toast = document.getElementById('toast');
-    toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 2500);
+const PRICED_FEATURES = []; // peuplé au load
+
+function collectPricedFeatures() {
+  document.querySelectorAll('.question[data-qtype="prix 50€"]').forEach(q => {
+    const id = q.dataset.qid;
+    const text = q.querySelector(".q-text").textContent.trim();
+    PRICED_FEATURES.push({ id, text });
   });
 }
 
-// ─── INIT ───────────────────────────────────────────────────────────────────────
-loadState();
-render();
-updateProgress();
+function updateRecap() {
+  if (PRICED_FEATURES.length === 0) return;
+  const body = document.getElementById("recap-body");
+  if (!body) return;
+  let checked = 0;
+  body.innerHTML = PRICED_FEATURES.map(f => {
+    const inputId = `q_${f.id.replace(/\./g, "_")}`;
+    const els = document.getElementsByName(inputId);
+    let isYes = false;
+    els.forEach(el => { if (el.checked && el.value === "oui") isYes = true; });
+    if (isYes) checked++;
+    return `<tr class="${isYes ? "checked" : ""}">
+      <td><code style="color: var(--wine); font-weight: 600;">${f.id}</code></td>
+      <td>${escapeHTML(f.text)}</td>
+      <td style="text-align: center;">${isYes ? "✅" : "—"}</td>
+      <td class="price">${isYes ? "50 €" : "—"}</td>
+    </tr>`;
+  }).join("");
+  const monthly = checked * 50;
+  const annual = monthly * 12;
+  document.getElementById("recap-amount").textContent = `${monthly} €/mois`;
+  document.getElementById("recap-annual").textContent = `${annual} €/an — ${checked} fonction${checked !== 1 ? "s" : ""} cochée${checked !== 1 ? "s" : ""} sur ${PRICED_FEATURES.length}`;
+}
+
+// ============ EXPORT ============
+
+function exportJSON() {
+  const data = {};
+  document.querySelectorAll("input, textarea, select").forEach(el => {
+    if (!el.name) return;
+    if (el.type === "checkbox" || el.type === "radio") {
+      if (el.checked) {
+        if (data[el.name]) data[el.name] = [].concat(data[el.name], el.value);
+        else data[el.name] = el.value;
+      }
+    } else if (el.value) {
+      data[el.name] = el.value;
+    }
+  });
+  const payload = {
+    meta: {
+      version: "v2",
+      filled_at: new Date().toISOString(),
+      total_questions: PRICED_FEATURES.length,
+    },
+    answers: data,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `cave-ruthene-diagnostic-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ============ DEBOUNCE ============
+
+function debounce(fn, ms) {
+  let t;
+  return (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...args), ms);
+  };
+}
+
+// ============ INIT ============
+
+async function init() {
+  try {
+    sections = await loadMarkdown();
+    const main = document.getElementById("main");
+    main.innerHTML = sections.map((s, idx) => renderSection(s, idx)).join("");
+    renderNav();
+    goToSection(0);
+    loadAnswers();
+    collectPricedFeatures();
+    updateProgress();
+    updateRecap();
+
+    // Sauvegarde sur tout changement
+    const saver = debounce(saveAnswers, 400);
+    document.addEventListener("input", saver);
+    document.addEventListener("change", saver);
+
+    // Boutons navigation
+    document.getElementById("prevBtn").addEventListener("click", () => goToSection(currentSectionIdx - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => goToSection(currentSectionIdx + 1));
+    document.getElementById("exportBtn").addEventListener("click", exportJSON);
+
+    // Menu mobile
+    document.getElementById("menuToggle").addEventListener("click", openMobileMenu);
+    document.getElementById("sidebarOverlay").addEventListener("click", closeMobileMenu);
+
+    // Hide loader
+    document.getElementById("loader").style.display = "none";
+  } catch (e) {
+    console.error(e);
+    document.getElementById("loader").innerHTML = `<p style="color: var(--red);">Erreur de chargement : ${e.message}</p>`;
+  }
+}
+
+init();
 </script>
 </body>
 </html>
